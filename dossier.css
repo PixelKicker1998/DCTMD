@@ -43,6 +43,18 @@ html{overscroll-behavior:none}body{overscroll-behavior-y:none;-webkit-tap-highli
 .answer-item.missing{background:#f7f8fa;border-style:dashed}.answer-item.missing .answer-value{font-size:14px;font-weight:400;color:#647183}
 .answer-item.positive .answer-value,.answer-item.negative .answer-value{display:inline-block;align-self:start;padding:4px 12px;border-radius:5px;background:#e8f0fd}.answer-item.negative .answer-value{background:#eef1f5;color:#46556b}
 .clinical-findings{grid-column:1/-1}.answer-item dd.answer-findings{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}.finding{display:flex;flex-direction:column;gap:4px;flex:1;min-width:92px;padding:8px 10px;background:#f3f6fb;border-radius:6px}.finding>span{font-size:11px;color:#51627a;line-height:1.4}.finding strong{font-size:14px;font-weight:550}.finding.positive{background:#e8f0fd;color:#143e9b}.finding.missing{background:#f7f8fa;color:#677183}.finding.missing strong{font-size:12px;font-weight:400}
+.splash-screen{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:32px;border:0;background:#fff;opacity:1;transition:opacity .32s ease,transform .32s ease;z-index:100}.splash-screen[open]{display:grid;place-items:center}.splash-screen:not([open]){display:none}.splash-screen::backdrop{background:#fff;transition:opacity .32s}.splash-screen img{width:auto;height:auto;max-width:min(64vw,320px);max-height:160px;object-fit:contain;animation:logo-arrives .45s cubic-bezier(.2,.8,.2,1)}.splash-screen.leaving{opacity:0;transform:translateY(-12px) scale(1.015)}.splash-screen.leaving::backdrop{opacity:0}
+@keyframes logo-arrives{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.splash-screen,.splash-screen img{animation:none;transition:none;transform:none!important}}
+/* Bound native date controls and long choices to the available grid track. */
+.field{min-inline-size:0;max-inline-size:100%}.field input,.field select{box-sizing:border-box;min-inline-size:0;max-inline-size:100%;inline-size:100%;display:block}
+.field input[type=date]{-webkit-appearance:none;appearance:none;max-inline-size:min(100%,22rem);min-inline-size:0;text-align:left}
+.field input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0}.field input[type=date]::-webkit-datetime-edit{min-width:0;padding:0}
+.form-content .choice-grid{width:100%;max-width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),min(100%,240px)));justify-content:start}
+.form-content .choice{max-width:100%;min-width:0}.form-content .choice label{max-width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px}
+.segmented-score{display:flex!important;align-items:center;gap:10px;width:100%;max-width:280px}.score-segments{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;flex:1;min-width:80px}
+.score-segments>span{height:8px;background:#e1e7f0;border-radius:2px;overflow:hidden;display:block!important}.score-segments i{display:block;height:100%;background:#2859bd}.segmented-score>strong{font-size:13px!important;font-weight:600;white-space:nowrap;margin:0!important}.segmented-score small{font-size:11px;color:#637189;font-weight:400}.dossier-scores .segmented-score{margin-top:8px}
+.answer-item{padding:10px 12px;border-radius:6px}.answer-item dt{font-size:12px;line-height:1.4}.answer-item dd{margin-top:6px;padding-top:6px;gap:0}.answer-value{font-size:14px;line-height:1.4}.answer-list{gap:8px}.answer-item.missing .answer-value{font-size:12px}.finding{padding:6px 8px;gap:2px}.finding>span{font-size:10px}.finding strong{font-size:12px}.answer-group-heading p{display:none}
 @media screen and (max-width:650px){.answer-list{grid-template-columns:1fr}}
 @media print{
   .abstract-print-frame{height:270mm;min-height:270mm;width:184mm;position:relative;break-inside:avoid;break-after:page;page-break-after:always;overflow:visible;margin:0;padding:0}
@@ -52,4 +64,14 @@ html{overscroll-behavior:none}body{overscroll-behavior-y:none;-webkit-tap-highli
   .answer-list{display:block}.answer-item{break-inside:avoid;page-break-inside:avoid;padding:3mm 4mm;margin-bottom:2.5mm;border-radius:2mm;display:block}
   .answer-item dt{font-size:9pt;line-height:1.45}.answer-item dt small{font-size:7.5pt;margin-top:1mm}.answer-item dd{margin:2mm 0 0;padding-top:2mm;gap:1mm}.answer-state{font-size:7pt}.answer-value{font-size:10pt;line-height:1.45}.answer-item.missing .answer-value{font-size:9pt}
   .answer-item dd.answer-findings{gap:2mm}.finding{min-width:20mm;padding:2mm;border:1px solid #e1e6ee;print-color-adjust:exact;-webkit-print-color-adjust:exact}.finding>span{font-size:8pt}.finding strong{font-size:9pt}.finding.missing strong{font-size:8pt}
+}
+@media print{
+ .splash-screen{display:none!important}
+ /* One page break only: before the appendix. Leave ample rounding room on page 1. */
+ .abstract-print-frame{height:var(--abstract-height,260mm);min-height:0;max-height:260mm;break-after:auto;page-break-after:auto;break-inside:avoid}
+ .abstract-print-frame .abstract-sheet{break-before:auto!important;page-break-before:auto!important;break-after:auto!important;page-break-after:auto!important;margin:0;padding:0}
+ .explicit-answers{break-before:page;page-break-before:always;margin:0;padding:0}
+ .answer-item{padding:2mm 3mm;margin-bottom:1.8mm}.answer-item dt{font-size:8.5pt;line-height:1.35}.answer-item dd{margin-top:1mm;padding-top:1mm}.answer-value{font-size:9pt;line-height:1.35}
+ .answer-item.missing .answer-value{font-size:8pt}.answer-item dd.answer-findings{gap:1.5mm}.finding{padding:1.5mm;gap:.5mm;min-width:18mm}.finding>span{font-size:7.5pt}.finding strong,.finding.missing strong{font-size:8pt}
+ .segmented-score{max-width:65mm}.score-segments{gap:.7mm}.score-segments>span{height:2mm;background:#e1e7f0!important}.score-segments i{background:#2859bd!important}.score-segments>span,.score-segments i{print-color-adjust:exact;-webkit-print-color-adjust:exact}.segmented-score>strong{font-size:9pt!important}.segmented-score small{font-size:8pt}.dossier-scores .segmented-score{margin-top:2mm}
 }

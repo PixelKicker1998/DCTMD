@@ -1,6 +1,6 @@
 // GitHub project sites share an origin: never delete another app's cache.
 const CACHE_PREFIX = 'clinical-shell-' + encodeURIComponent(new URL(self.registration.scope).pathname) + '-';
-const CACHE = CACHE_PREFIX + 'v5';
+const CACHE = CACHE_PREFIX + 'v6';
 const SHELL = ['./','index.html','styles.css','workspace.css','drawer.css','dossier.css','app.js','pwa.js','manifest.webmanifest','assets/schmerzzeichnung.jpg','assets/icon-192.png','assets/icon-512.png','assets/motion/motion.css','assets/motion/motion.js'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL))); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())); });

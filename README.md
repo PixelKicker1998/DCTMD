@@ -35,6 +35,8 @@ Es gibt keine Menüoption zum Ändern eines vorhandenen Logos. Sobald ein Logo g
 
 Das Logo ist eine lokale Geräteeinstellung und wird nicht auf GitHub hochgeladen oder mit anderen Geräten synchronisiert. Die App-Icons für Home-Bildschirm und Betriebssystem stammen aus dem Manifest; das Praxislogo ist das Branding innerhalb der App und im PDF.
 
+Mit hinterlegtem Logo erscheint beim App-Start und nach dem Anlegen eines neuen Falls ein kurzer Logo-Splash, der automatisch ausblendet. Ohne Logo wird kein leerer Splash angezeigt. Die Einstellung „Bewegung reduzieren“ wird berücksichtigt.
+
 ## Fragebogen und Dossier
 
 Der Patiententeil umfasst neun Abschnitte. Der Behandlerbereich sowie das Speichern und Laden von Fällen verlangen den Praxiskode 1402.
@@ -44,6 +46,8 @@ Nach dem Entsperren enthält die Seitenleiste „Patienteneingaben“ zum Ein- u
 Die A4-Druckvorlage beginnt mit einem einseitigen Abstract: Scores, Radarprofil, Schmerzzeichnung, Funktionsmaße, Beschwerden und Diagnosen. Auf der folgenden Seite beginnt „Explizite Antworten“ mit den Eingaben des Patienten- und Untersucherbogens. Leere Felder sind ausgewiesen, gespeicherte Antworten ausgeblendeter Folgefragen bleiben nachvollziehbar. Im Druckdialog A4 bei 100 % verwenden und Browser-Kopf- und Fußzeilen ausschalten.
 
 Der PDF-Knopf erstellt eine separate Druckansicht, lädt deren Bilder vollständig und misst den Abstract. Dieser wird bei Bedarf proportional in den ersten A4-Druckbereich eingepasst; es werden keine Abstract-Inhalte abgeschnitten. Danach beginnt das Antwortprotokoll auf einer neuen Seite. Frage-Antwort-Blöcke ersetzen die Tabelle, klinische Einzelbefunde werden je Region mit beschrifteten Ja-/Nein-/Offen-Feldern zusammengefasst. Auch bei Skalierung enthält der Anhang die vollständigen Angaben in normaler Textgröße.
+
+Numerische Skalen im Antwortprotokoll und die Scores im Abstract besitzen Zehn-Segment-Balken plus exakten Zahlenwert. PHQ-Einzelwerte bleiben dabei auf ihre Originalskala von 0 bis 3 bezogen; die Balken sind proportional normiert. Nicht beantwortete Skalen erhalten keinen Null-Balken. Redundante „Antwort“-Beschriftungen entfallen.
 
 Texteingaben verwenden die normale Tastatur, Zählwerte den Ziffernblock und Millimeterwerte die Dezimaltastatur. Dezimalkommas werden für die Berechnung in Punkte umgewandelt. Messwerte, die negativ sein können, besitzen eine Vorzeichen-Taste. Datumseingaben verwenden die native Datumsauswahl. Die konkrete Tastaturdarstellung wird vom Betriebssystem bestimmt.
 

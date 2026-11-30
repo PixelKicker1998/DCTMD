@@ -185,6 +185,11 @@
   function brandImage() { return branding?.logo ? `<img class="practice-logo" src="${esc(branding.logo)}" alt="Praxislogo">` : ''; }
   function reportHeader(title, page) { return `<header class="dossier-header"><div><p>Untersuchungsdossier · ${page}</p><h2>${title}</h2></div>${brandImage()}</header><div class="patient-line"><strong>${esc([v('firstname'),v('surname')].filter(Boolean).join(' ')||'Name nicht angegeben')}</strong><span>Geboren: ${esc(v('birthdate')||'–')} · Untersuchung: ${esc(v('examDate')||v('date')||'–')}</span></div>`; }
   function reportRow(label,value) { return `<div class="result-row"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`; }
+  function segmentedScore(value,max,withNumber=true){
+    const number=Number(value);if(value===''||!Number.isFinite(number))return '';
+    const fraction=Math.max(0,Math.min(1,number/max));
+    return `<span class="segmented-score" role="meter" aria-label="Skalenwert" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${number}"><span class="score-segments" aria-hidden="true">${Array.from({length:10},(_,i)=>`<span><i style="width:${Math.max(0,Math.min(1,fraction*10-i))*100}%"></i></span>`).join('')}</span>${withNumber?`<strong>${esc(value)}<small> / ${max}</small></strong>`:''}</span>`;
+  }
   function displayValue(key,unit='') { return v(key)===''?'Nicht angegeben':`${v(key)}${unit}`; }
   function displayYes(key) { return v(key)===''?'Nicht beantwortet':v(key)==='1'?'Ja':'Nein'; }
   function renderDossier() {
@@ -198,7 +203,7 @@
     const measures=[['openPainFree','Schmerzfreie Öffnung'],['openActive','Max. aktive Öffnung'],['openPassive','Max. passive Öffnung'],['lateralR','Rechts lateral'],['lateralL','Links lateral'],['protrusion','Protrusion'],['overjet','Overjet'],['overbite','Overbite']];
     return `<div class="dossier-actions"><button class="button primary" type="button" data-action="print">Dossier als PDF / drucken</button><button class="button" type="button" data-action="export-json">Fall speichern</button></div>
       <div class="abstract-print-frame"><section class="dossier-sheet summary-sheet abstract-sheet">${reportHeader('Abstract · Untersuchungsergebnisse','Zusammenfassung')}
-      <div class="dossier-scores"><div><span>Schmerzintensität · CPI</span><strong>${cpiOK?s.cpi:'–'}<small> / 100</small></strong></div><div><span>GCPS v2</span><strong>${gradeOK?'Grad '+s.grade:'Offen'}</strong><small>${disabilityOK?s.points+' / 6 Beeinträchtigungspunkte':'Angaben unvollständig'}</small></div><div><span>PHQ-4</span><strong>${phqOK?s.phq:'–'}<small> / 12</small></strong><small>${phqOK?s.phqFlag[0]:'Angaben unvollständig'}</small></div></div>
+      <div class="dossier-scores"><div><span>Schmerzintensität · CPI</span><strong>${cpiOK?s.cpi:'–'}<small> / 100</small></strong>${segmentedScore(cpiOK?s.cpi:'',100,false)}</div><div><span>GCPS v2</span><strong>${gradeOK?'Grad '+s.grade:'Offen'}</strong><small>${disabilityOK?s.points+' / 6 Beeinträchtigungspunkte':'Angaben unvollständig'}</small>${segmentedScore(disabilityOK?s.points:'',6,false)}</div><div><span>PHQ-4</span><strong>${phqOK?s.phq:'–'}<small> / 12</small></strong><small>${phqOK?s.phqFlag[0]:'Angaben unvollständig'}</small>${segmentedScore(phqOK?s.phq:'',12,false)}</div></div>
       <div class="abstract-visuals"><div><h3>Profil Achse II</h3>${radarSvg([cpiOK?s.cpi/100:0,disabilityOK?s.disability/100:0,phqOK?s.phq/12:0,complete(['gcpsDaily','gcpsSocial','gcpsWork'])?Math.max(num('gcpsDaily'),num('gcpsSocial'),num('gcpsWork'))/10:0,Math.min(1,num('gcpsDays6m')/180)])}</div><div><h3>Schmerzzeichnung</h3><div class="dossier-drawing"><div><img src="assets/schmerzzeichnung.jpg" alt="Originalabbildung der Schmerzlokalisation">${state.drawing?`<img class="drawing-overlay" src="${esc(state.drawing)}" alt="Eingezeichnete Schmerzlokalisation">`:''}</div></div>${!state.drawing?'<p class="dossier-note">Keine Markierungen gespeichert.</p>':''}</div></div>
       <div class="abstract-details"><div><h3>Schmerz & Belastung</h3>${reportRow('Beeinträchtigungsscore',disabilityOK?s.disability+'/100':'Unvollständig')}${reportRow('Schmerztage / 6 Monate',displayValue('gcpsDays6m'))}${reportRow('Ausfalltage / 30 Tage',displayValue('gcpsDisabilityDays'))}${reportRow('Aktuell / stärkster / Ø Schmerz',['gcpsCurrent','gcpsWorst','gcpsAverage'].map(key=>v(key)===''?'–':v(key)).join(' / ')+' (0–10)')}${reportRow('Gelenkgeräusche / Kieferklemme',displayYes('sf5')+' / '+displayYes('sf6'))}${reportRow('Kiefersperre jemals / 30 Tage',displayYes('sf8')+' / '+displayYes('sf9'))}${reportRow('Hilfe bei Belastung gewünscht',displayYes('phqHelp'))}</div><div><h3>Funktionsmaße</h3>${measures.map(([key,label])=>reportRow(label,displayValue(key,' mm'))).join('')}</div></div>
       <h3>Diagnosen Achse I</h3><div class="diagnosis-summary">${dx}</div>
@@ -243,7 +248,9 @@
           clinicalGroups.get(groupKey).findings.push(`<span class="finding ${tone}"><span>${esc(finding)}</span><strong>${esc(value)}</strong></span>`);
           return '';
         }
-        return `<div class="answer-item ${tone}"><dt>${esc(label)}${hidden?`<small>${esc(hidden)}</small>`:''}</dt><dd><span class="answer-state">${missing?'Offen':'Antwort'}</span><span class="answer-value">${esc(value)}</span></dd></div>`;
+        const scoreMax=field.closest('.scale')?10:/^phq[1-4]$/.test(key)?3:null;
+        const score=scoreMax&&!missing?segmentedScore(v(key),scoreMax):'';
+        return `<div class="answer-item ${tone}"><dt>${esc(label)}${hidden?`<small>${esc(hidden)}</small>`:''}</dt><dd>${score||`<span class="answer-value">${esc(value)}</span>`}</dd></div>`;
       }).join('');
       const clinicalRows=[...clinicalGroups.values()].map(group=>`<div class="answer-item clinical-findings"><dt>${esc(group.label)}</dt><dd class="answer-findings">${group.findings.join('')}</dd></div>`).join('');
       return `<section class="answer-group"><header class="answer-group-heading"><span>${patientPages.includes(page)?'Patiententeil':'Untersucherbogen'}</span><h3>${esc(page.title)}</h3><p>${groups.size} dokumentierte Felder</p></header><dl class="answer-list">${rows}${clinicalRows}</dl></section>`;
@@ -312,10 +319,12 @@
     const sheet=printDoc.querySelector('.abstract-sheet'),area=printDoc.querySelector('.abstract-print-frame');
     if(!sheet||!area)return;
     printDoc.documentElement.style.setProperty('--abstract-scale','1');
+    printDoc.documentElement.style.setProperty('--abstract-height','260mm');
     const bounds=area.getBoundingClientRect();
     const fit=Math.min(1,(bounds.height-4)/sheet.scrollHeight,(bounds.width-2)/sheet.scrollWidth);
     if(!Number.isFinite(fit)||fit<=0)throw new Error('Druckbereich konnte nicht berechnet werden');
     printDoc.documentElement.style.setProperty('--abstract-scale',String(fit));
+    printDoc.documentElement.style.setProperty('--abstract-height',`${Math.ceil(sheet.getBoundingClientRect().height)+2}px`);
     return {sheet,area};
   }
   window.addEventListener('beforeprint',()=>{if(document.body.classList.contains('has-dossier'))fitAbstract(document);});
@@ -353,7 +362,7 @@
     app.querySelector('[data-action="clear-drawing"]').addEventListener('click',()=>{history.push(canvas.toDataURL());ctx.clearRect(0,0,canvas.width,canvas.height);state.drawing='';saveState()});
   }
   function exportJson(){const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`dctmd-${v('surname','fall')}-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(a.href);toast('Datensatz exportiert');}
-  function reset(){if(!confirm('Alle Eingaben dieses Falls auf diesem Gerät löschen?'))return;localStorage.removeItem(STORAGE_KEY);state={...emptyState,values:{}};patientNavigationOpen=false;caseMenu.close();if(drawer.open)closeDrawer();render();toast('Neuer Fall gestartet');}
+  function reset(){if(!confirm('Alle Eingaben dieses Falls auf diesem Gerät löschen?'))return;localStorage.removeItem(STORAGE_KEY);state={...emptyState,values:{}};patientNavigationOpen=false;caseMenu.close();if(drawer.open)closeDrawer();render();showSplash();}
 
   document.addEventListener('input',e=>{
     const key=e.target.dataset.key;if(!key)return;
@@ -381,13 +390,20 @@
     if(action==='close-case-menu'){caseMenu.close();return;}
     if(action==='toggle-patient-navigation'){patientNavigationOpen=!patientNavigationOpen;const position=drawer.scrollTop;render();drawer.scrollTop=position;document.querySelector('[data-action="toggle-patient-navigation"]')?.focus();return;}
     if(action==='toggle-sign'){const input=document.getElementById(button.dataset.field);input.value=input.value.startsWith('-')?input.value.slice(1):'-'+input.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return;}
-    if(action==='finish-branding'){try{branding=branding||{logo:''};localStorage.setItem(BRAND_KEY,JSON.stringify(branding));document.querySelector('#brandingDialog').close();render();}catch{document.querySelector('#brandingError').textContent='Das Logo konnte nicht gespeichert werden. Bitte eine kleinere Datei wählen.';}return;}
+    if(action==='finish-branding'){try{branding=branding||{logo:''};localStorage.setItem(BRAND_KEY,JSON.stringify(branding));document.querySelector('#brandingDialog').close();render();showSplash();}catch{document.querySelector('#brandingError').textContent='Das Logo konnte nicht gespeichert werden. Bitte eine kleinere Datei wählen.';}return;}
     if(action==='back')go(-1);if(action==='next')go(1);if(action==='home'){state.page=0;saveState();render();}if(action==='unlock')openPasscode();if(action==='open-menu')openDrawer();if(action==='close-menu')closeDrawer();if(action==='export-json')openPasscode('export');if(action==='import-json')openPasscode('import');if(action==='reset')openPasscode('reset');if(action==='print')printDossier();
   });
   document.querySelector('#passcodeForm').addEventListener('submit',e=>{e.preventDefault();unlock(document.querySelector('#passcode').value)});
   document.querySelector('#importFile').addEventListener('cancel',()=>{importAuthorized=false;});
   document.querySelector('#importFile').addEventListener('change',async e=>{if(!importAuthorized){e.target.value='';return;}importAuthorized=false;if(!e.target.files?.length)return;try{const imported=JSON.parse(await e.target.files[0].text());state={...emptyState,...imported,values:imported.values||{},providerUnlocked:false};saveState();render();caseMenu.close();if(drawer.open)closeDrawer();toast('Datensatz geladen');}catch{toast('Datei konnte nicht geladen werden');}e.target.value='';});
   function showBranding(){if(branding?.logo)return;const preview=document.querySelector('#brandingPreview');preview.hidden=true;document.querySelector('#brandingError').textContent='';document.querySelector('#brandingDialog').showModal();}
+  let splashTimer;
+  function showSplash(){
+    if(!branding?.logo)return;
+    const splash=document.querySelector('#splashScreen');document.querySelector('#splashLogo').src=branding.logo;
+    clearTimeout(splashTimer);splash.classList.remove('leaving');if(!splash.open)splash.showModal();
+    splashTimer=setTimeout(()=>{splash.classList.add('leaving');splashTimer=setTimeout(()=>splash.close(),320);},850);
+  }
   document.querySelector('#brandingFile').addEventListener('change',async event=>{
     if(branding?.logo){event.target.value='';return;}
     const file=event.target.files?.[0];if(!file)return;
@@ -405,4 +421,5 @@
   });
   render();
   if(!branding?.logo)showBranding();
+  if(branding?.logo)showSplash();
 })();
