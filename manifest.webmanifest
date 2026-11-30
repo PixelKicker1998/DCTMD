@@ -1,5 +1,5 @@
 {
-  "id": "./", "name": "Kiefergelenkuntersuchung", "short_name": "Untersuchung",
+  "id": "./", "name": "DCTMD", "short_name": "DCTMD",
   "lang": "de", "start_url": "./", "scope": "./", "display": "standalone",
   "background_color": "#ffffff", "theme_color": "#ffffff",
   "icons": [

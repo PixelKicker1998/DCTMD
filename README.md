@@ -17,9 +17,13 @@ Manifest, Assets und Service Worker verwenden relative Pfade. Die App funktionie
 
 ## Installation und Offline-Nutzung
 
-Auf dem iPad die veröffentlichte HTTPS-Adresse in Safari öffnen und Teilen → Zum Home-Bildschirm wählen. Auf unterstützten Desktop-Browsern im Browsermenü App installieren wählen; in Safari auf dem Mac Zum Dock hinzufügen. „App installieren“ im Seitenmenü öffnet den vom Browser bereitgestellten Dialog oder zeigt die passende Anleitung.
+Auf dem iPad die veröffentlichte HTTPS-Adresse in Safari öffnen und Teilen → Zum Home-Bildschirm wählen. Der Installationsname ist **DCTMD**. Auf unterstützten Desktop-Browsern im Browsermenü App installieren wählen; in Safari auf dem Mac Zum Dock hinzufügen. „App installieren“ im Seitenmenü öffnet den vom Browser bereitgestellten Dialog oder zeigt die passende Anleitung. Bereits vorhandene Home-Bildschirm-Verknüpfungen behalten unter Umständen ihren bisherigen Namen; dieser kann auf dem Gerät in DCTMD umbenannt werden.
 
 Nach dem ersten vollständigen Laden stehen die App-Dateien durch den Service Worker offline zur Verfügung. Beim nächsten Online-Aufruf werden aktuelle Dateien geladen. Eine wartende Service-Worker-Version wird aktiv, sobald alle geöffneten Fenster der bisherigen App geschlossen wurden.
+
+Im Seitenmenü bestätigt „Offline einsatzbereit“, dass alle benötigten Dateien der aktiven App-Version im Cache liegen. Erst danach die App ohne Verbindung verwenden. Start, Fragebogen, Touch-Zeichnung, Logo, Scores, PDF-Druck und JSON-Import/-Export benötigen dann keine Internetverbindung. Der PDF-Druckdialog wird vom Betriebssystem bereitgestellt.
+
+Die App startet direkt aus dem Cache, auch wenn eine Verbindung nur hängt. Neue Versionen werden vollständig im Hintergrund zwischengespeichert und beim nächsten Aktivieren übernommen. Bei jeder Veröffentlichung geänderter App-Dateien muss die Versionsnummer in sw.js erhöht werden. Cache und lokale Angaben dürfen nicht in den Website-Einstellungen gelöscht werden, wenn sie offline erhalten bleiben sollen.
 
 Ein direktes Öffnen der HTML-Datei über file:// ist zur Ansicht möglich, unterstützt aber keine PWA-Installation. Die App registriert den Service Worker ausschließlich über HTTPS.
 
@@ -35,7 +39,9 @@ Das Logo ist eine lokale Geräteeinstellung und wird nicht auf GitHub hochgelade
 
 Der Patiententeil umfasst neun Abschnitte. Der Behandlerbereich sowie das Speichern und Laden von Fällen verlangen den Praxiskode 1402.
 
-Die A4-Druckvorlage enthält zunächst zwei Ergebnisseiten: Scores, Profil und Diagnosen auf Seite 1; Funktion, Beschwerden und Schmerzzeichnung auf Seite 2. Anschließend listet „Explizite Antworten“ die Eingaben des Patienten- und Untersucherbogens. Leere Felder sind ausgewiesen, gespeicherte Antworten ausgeblendeter Folgefragen bleiben nachvollziehbar. Im Druckdialog A4 bei 100 % verwenden und Browser-Kopf- und Fußzeilen ausschalten.
+Die A4-Druckvorlage beginnt mit einem einseitigen Abstract: Scores, Radarprofil, Schmerzzeichnung, Funktionsmaße, Beschwerden und Diagnosen. Auf der folgenden Seite beginnt „Explizite Antworten“ mit den Eingaben des Patienten- und Untersucherbogens. Leere Felder sind ausgewiesen, gespeicherte Antworten ausgeblendeter Folgefragen bleiben nachvollziehbar. Im Druckdialog A4 bei 100 % verwenden und Browser-Kopf- und Fußzeilen ausschalten.
+
+Texteingaben verwenden die normale Tastatur, Zählwerte den Ziffernblock und Millimeterwerte die Dezimaltastatur. Dezimalkommas werden für die Berechnung in Punkte umgewandelt. Messwerte, die negativ sein können, besitzen eine Vorzeichen-Taste. Datumseingaben verwenden die native Datumsauswahl. Die konkrete Tastaturdarstellung wird vom Betriebssystem bestimmt.
 
 ## Lokale Daten
 
