@@ -29,3 +29,13 @@ dialog.workflow.drawer-open::backdrop{background:#15243b35;backdrop-filter:blur(
 @media(max-width:540px){.workflow-toggle{top:16px;left:16px;width:44px;height:44px;border-radius:14px}.progress-shell{padding:22px 16px 0 80px}.app{margin:32px auto 36px;padding:0 16px}.bottom-nav{padding-inline:16px}dialog.workflow{inset:8px auto 8px 8px;width:min(336px,calc(100vw - 16px));height:calc(100dvh - 16px);border-radius:16px}}
 @media(prefers-reduced-motion:reduce){dialog.workflow,dialog.workflow::backdrop,.workflow-toggle{transition:none!important;transform:none!important}}
 @media print{.workflow-toggle,dialog.workflow{display:none!important}.app{margin:0;padding:0;max-width:none}}
+.drawer-patient-navigation{padding:20px 12px 0;margin-top:20px;border-top:1px solid var(--line)}
+.drawer-patient-navigation .menu-action{background:transparent;font-size:14px;cursor:pointer}
+.drawer-patient-navigation nav{padding:8px 0}.drawer-patient-navigation nav[hidden]{display:none}
+.drawer-patient-navigation .step{padding:10px 12px;font-size:13px;border-left:2px solid #d5def0;border-radius:0 6px 6px 0}
+.case-menu{position:fixed;inset:24px auto auto 368px;width:min(420px,calc(100vw - 392px));margin:0;max-height:calc(100dvh - 48px);overflow:auto;animation:submenu-in .2s ease-out}
+.case-menu .dialog-card{box-shadow:none}.case-menu::backdrop{background:#15243b12;backdrop-filter:none}
+@keyframes submenu-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@media(max-width:740px){.case-menu{inset:0;margin:auto;width:calc(100% - 32px);max-width:420px;max-height:calc(100dvh - 32px)}}
+@media(prefers-reduced-motion:reduce){.case-menu{animation:none}}
+@media print{.case-menu{display:none!important}}

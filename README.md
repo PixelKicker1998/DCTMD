@@ -39,7 +39,11 @@ Das Logo ist eine lokale Geräteeinstellung und wird nicht auf GitHub hochgelade
 
 Der Patiententeil umfasst neun Abschnitte. Der Behandlerbereich sowie das Speichern und Laden von Fällen verlangen den Praxiskode 1402.
 
+Nach dem Entsperren enthält die Seitenleiste „Patienteneingaben“ zum Ein- und Ausblenden der bisherigen Patientenabschnitte. Diese können während der Untersuchung erneut geöffnet werden; „Zur Untersuchung“ führt zurück in den Behandlerbereich. Die Fallaktionen liegen im separaten Popup „Fallmanagement“ neben der Seitenleiste und behalten ihre Codeabfrage bei.
+
 Die A4-Druckvorlage beginnt mit einem einseitigen Abstract: Scores, Radarprofil, Schmerzzeichnung, Funktionsmaße, Beschwerden und Diagnosen. Auf der folgenden Seite beginnt „Explizite Antworten“ mit den Eingaben des Patienten- und Untersucherbogens. Leere Felder sind ausgewiesen, gespeicherte Antworten ausgeblendeter Folgefragen bleiben nachvollziehbar. Im Druckdialog A4 bei 100 % verwenden und Browser-Kopf- und Fußzeilen ausschalten.
+
+Der PDF-Knopf erstellt eine separate Druckansicht, lädt deren Bilder vollständig und misst den Abstract. Dieser wird bei Bedarf proportional in den ersten A4-Druckbereich eingepasst; es werden keine Abstract-Inhalte abgeschnitten. Danach beginnt das Antwortprotokoll auf einer neuen Seite. Frage-Antwort-Blöcke ersetzen die Tabelle, klinische Einzelbefunde werden je Region mit beschrifteten Ja-/Nein-/Offen-Feldern zusammengefasst. Auch bei Skalierung enthält der Anhang die vollständigen Angaben in normaler Textgröße.
 
 Texteingaben verwenden die normale Tastatur, Zählwerte den Ziffernblock und Millimeterwerte die Dezimaltastatur. Dezimalkommas werden für die Berechnung in Punkte umgewandelt. Messwerte, die negativ sein können, besitzen eine Vorzeichen-Taste. Datumseingaben verwenden die native Datumsauswahl. Die konkrete Tastaturdarstellung wird vom Betriebssystem bestimmt.
 

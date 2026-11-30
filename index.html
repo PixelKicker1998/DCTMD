@@ -30,7 +30,7 @@
   </div>
 
   <button id="workflowToggle" class="workflow-toggle" type="button" data-action="open-menu" aria-label="Seitenmenü öffnen" aria-haspopup="dialog" aria-controls="workflow" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
-  <dialog id="workflow" class="workflow" aria-label="Seitenmenü"><div class="drawer-heading"><span>Seitenmenü</span><button type="button" class="drawer-close" data-action="close-menu" aria-label="Seitenmenü einklappen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="workflowContent"></div><input id="importFile" type="file" accept="application/json" hidden></dialog>
+  <dialog id="workflow" class="workflow" aria-label="Seitenmenü"><div class="drawer-heading"><span>Seitenmenü</span><button type="button" class="drawer-close" data-action="close-menu" aria-label="Seitenmenü einklappen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="workflowContent"></div></dialog>
   <main id="app" class="app" tabindex="-1"></main>
 
   <nav class="bottom-nav" aria-label="Seitennavigation">
@@ -51,6 +51,14 @@
       <button class="button primary full" value="default" type="submit">Entsperren</button>
     </form>
   </dialog>
+  <dialog id="caseMenu" class="dialog case-menu" aria-labelledby="caseMenuTitle"><div class="dialog-card">
+    <button class="dialog-close" type="button" data-action="close-case-menu" aria-label="Fallmanagement schließen">×</button>
+    <h2 id="caseMenuTitle">Fallmanagement</h2><p>Fallaktionen werden mit dem Praxiskode bestätigt.</p>
+    <button class="menu-action" type="button" data-action="import-json">Fall laden <span aria-hidden="true">↑</span></button>
+    <button class="menu-action" type="button" data-action="export-json">Fall speichern <span aria-hidden="true">↓</span></button>
+    <button class="menu-action danger" type="button" data-action="reset">Neuen Fall beginnen</button>
+    <input id="importFile" type="file" accept="application/json" hidden>
+  </div></dialog>
 
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
