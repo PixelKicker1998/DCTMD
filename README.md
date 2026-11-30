@@ -1,0 +1,46 @@
+# DC/TMD – PWA für GitHub Pages
+
+## Veröffentlichung
+
+Die statische App wird über GitHub Pages per HTTPS bereitgestellt und von dieser Adresse als PWA installiert. Ein lokaler Server ist nicht erforderlich.
+
+1. Den Inhalt des Projektordners CMD in ein GitHub-Repository übertragen. Die Struktur beibehalten: .github/workflows/pages.yml liegt im Repository-Hauptverzeichnis, die App-Dateien liegen in dctmd-fragebogen/.
+2. Unter Settings → Pages → Build and deployment → Source die Option GitHub Actions wählen.
+3. Auf den Branch main pushen oder den Workflow „Publish questionnaire to GitHub Pages“ unter Actions manuell starten. Bei anderem Hauptbranch dessen Namen im Workflow anpassen.
+4. Nach erfolgreichem Deployment die unter Settings → Pages angezeigte HTTPS-Adresse öffnen.
+
+Der Workflow veröffentlicht nur die benötigten HTML-, CSS-, JavaScript-, Manifest-, Bild- und Icon-Dateien. Arbeitsdateien und Dokumentation werden nicht ausgeliefert. Fall-Exporte und Patientendaten gehören nicht ins Repository.
+
+Der Workflow folgt der [GitHub-Dokumentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+
+Manifest, Assets und Service Worker verwenden relative Pfade. Die App funktioniert damit unter Projektadressen wie https://ACCOUNT.github.io/REPOSITORY/, Benutzerseiten und eigenen Domains. Der Offline-Cache ist auf den jeweiligen App-Pfad begrenzt.
+
+## Installation und Offline-Nutzung
+
+Auf dem iPad die veröffentlichte HTTPS-Adresse in Safari öffnen und Teilen → Zum Home-Bildschirm wählen. Auf unterstützten Desktop-Browsern im Browsermenü App installieren wählen; in Safari auf dem Mac Zum Dock hinzufügen. „App installieren“ im Seitenmenü öffnet den vom Browser bereitgestellten Dialog oder zeigt die passende Anleitung.
+
+Nach dem ersten vollständigen Laden stehen die App-Dateien durch den Service Worker offline zur Verfügung. Beim nächsten Online-Aufruf werden aktuelle Dateien geladen. Eine wartende Service-Worker-Version wird aktiv, sobald alle geöffneten Fenster der bisherigen App geschlossen wurden.
+
+Ein direktes Öffnen der HTML-Datei über file:// ist zur Ansicht möglich, unterstützt aber keine PWA-Installation. Die App registriert den Service Worker ausschließlich über HTTPS.
+
+## Praxislogo
+
+Wenn auf dem Gerät kein gültiges Logo hinterlegt ist, erscheint beim Start die Logoauswahl. Unterstützt werden PNG, JPEG oder WebP bis 5 MB; das Bild wird vor dem lokalen Speichern verkleinert. Das Logo erscheint in der App und im PDF-Dossier.
+
+Es gibt keine Menüoption zum Ändern eines vorhandenen Logos. Sobald ein Logo gespeichert wurde, erscheint die Auswahl bei späteren Starts nicht mehr. Wird die App ohne Logo fortgesetzt, erscheint die Auswahl beim nächsten Start erneut. Ein neuer Patientenfall behält das Logo bei.
+
+Das Logo ist eine lokale Geräteeinstellung und wird nicht auf GitHub hochgeladen oder mit anderen Geräten synchronisiert. Die App-Icons für Home-Bildschirm und Betriebssystem stammen aus dem Manifest; das Praxislogo ist das Branding innerhalb der App und im PDF.
+
+## Fragebogen und Dossier
+
+Der Patiententeil umfasst neun Abschnitte. Der Behandlerbereich sowie das Speichern und Laden von Fällen verlangen den Praxiskode 1402.
+
+Die A4-Druckvorlage enthält zunächst zwei Ergebnisseiten: Scores, Profil und Diagnosen auf Seite 1; Funktion, Beschwerden und Schmerzzeichnung auf Seite 2. Anschließend listet „Explizite Antworten“ die Eingaben des Patienten- und Untersucherbogens. Leere Felder sind ausgewiesen, gespeicherte Antworten ausgeblendeter Folgefragen bleiben nachvollziehbar. Im Druckdialog A4 bei 100 % verwenden und Browser-Kopf- und Fußzeilen ausschalten.
+
+## Lokale Daten
+
+GitHub Pages stellt ausschließlich die App-Dateien bereit. Patienteneingaben und Praxislogo werden im lokalen Browserspeicher abgelegt und von der Anwendung nicht an GitHub gesendet.
+
+Beim Wechsel von einer lokalen Datei, einer bisherigen lokalen Adresse oder einer anderen Domain zur GitHub-Pages-Adresse wird ein anderer Speicherbereich verwendet. Bestehende Fälle vorher als JSON exportieren und an der neuen Adresse importieren. Das Logo dort einmalig auswählen. Löschen von Website-Daten entfernt auch die lokal gespeicherten Angaben und das Logo.
+
+Der im JavaScript hinterlegte Praxiskode ist eine Bedienbarriere, keine serverseitige Authentifizierung. Medizinische Auswertungen und Diagnosen sind fachlich zu prüfen.

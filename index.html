@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="Digitaler DC/TMD-Fragebogen für die Kiefergelenkuntersuchung. Patientenangaben, klinische Untersuchung und Auswertung.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Untersuchung">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <title>DC/TMD · Digitale Erhebung</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="assets/motion/motion.css">
+  <link rel="stylesheet" href="drawer.css">
+  <link rel="stylesheet" href="dossier.css">
+</head>
+<body>
+  <!-- Software workspace · white-link-blue · Funnel · clinical task flow. -->
+  <a class="skip-link" href="#app">Zum Fragebogen</a>
+
+  <div class="progress-shell" aria-label="Fortschritt">
+    <div class="progress-meta"><span id="sectionLabel">Patiententeil</span><span id="progressText">1 / 9</span></div>
+    <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+  </div>
+
+  <button id="workflowToggle" class="workflow-toggle" type="button" data-action="open-menu" aria-label="Seitenmenü öffnen" aria-haspopup="dialog" aria-controls="workflow" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+  <dialog id="workflow" class="workflow" aria-label="Seitenmenü"><div class="drawer-heading"><span>Seitenmenü</span><button type="button" class="drawer-close" data-action="close-menu" aria-label="Seitenmenü einklappen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="workflowContent"></div><input id="importFile" type="file" accept="application/json" hidden></dialog>
+  <main id="app" class="app" tabindex="-1"></main>
+
+  <nav class="bottom-nav" aria-label="Seitennavigation">
+    <button id="backBtn" class="nav-button secondary" type="button" data-action="back">Zurück</button>
+    <span id="nextHint" class="next-hint"></span>
+    <button id="nextBtn" class="nav-button primary" type="button" data-action="next">Weiter</button>
+  </nav>
+
+  <dialog id="passcodeDialog" class="dialog">
+    <form method="dialog" class="dialog-card" id="passcodeForm">
+      <button class="dialog-close" type="button" data-action="close-passcode" aria-label="Schließen">×</button>
+      <div class="lock-icon">✦</div>
+      <p class="eyebrow">Behandlerbereich</p>
+      <h2>Zugriff geschützt</h2>
+      <p>Bitte geben Sie den vierstelligen Praxiskode ein.</p>
+      <input id="passcode" class="passcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Praxiskode">
+      <p id="passcodeError" class="field-error" role="alert"></p>
+      <button class="button primary full" value="default" type="submit">Entsperren</button>
+    </form>
+  </dialog>
+
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="brandingDialog" class="dialog" aria-labelledby="brandingTitle"><div class="dialog-card">
+    <h2 id="brandingTitle">Ihr Praxislogo</h2>
+    <p>Auf diesem Gerät ist noch kein Praxislogo hinterlegt. Wählen Sie es einmalig für die App und Ihre PDF-Dossiers aus. Das Logo wird ausschließlich auf diesem Gerät gespeichert.</p>
+    <img id="brandingPreview" class="branding-preview" alt="Vorschau des Praxislogos" hidden>
+    <label class="logo-picker" for="brandingFile">Logo auswählen <span>PNG, JPEG oder WebP · bis 5 MB</span></label>
+    <input id="brandingFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <p id="brandingError" class="field-error" role="alert"></p>
+    <button class="button primary full" type="button" data-action="finish-branding">Weiter zur Untersuchung</button>
+  </div></dialog>
+  <script src="app.js"></script>
+  <script src="pwa.js"></script>
+  <script type="module" src="assets/motion/motion.js"></script>
+</body>
+</html>
