@@ -49,6 +49,8 @@ Der PDF-Knopf erstellt eine separate Druckansicht, lädt deren Bilder vollständ
 
 Numerische Skalen im Antwortprotokoll und die Scores im Abstract besitzen Zehn-Segment-Balken plus exakten Zahlenwert. PHQ-Einzelwerte bleiben dabei auf ihre Originalskala von 0 bis 3 bezogen; die Balken sind proportional normiert. Nicht beantwortete Skalen erhalten keinen Null-Balken. Redundante „Antwort“-Beschriftungen entfallen.
 
+Der PHQ-4-Gesamtwert im Abstract besitzt zwölf Segmente, genau eines je Punkt. Wiederkehrende Befunde aus Bewegungsuntersuchung, Geräuschen und Palpation werden im Antwortprotokoll als Kreuztabellen je Seite und Untersuchungsart dargestellt: Regionen/Befunde in den Zeilen, Antwortkriterien in den Spalten. Ja, Nein und nicht beantwortet („Offen“) bleiben ausdrücklich unterscheidbar. Auf kleinen Bildschirmen können die Tabellen horizontal gescrollt werden; im PDF passen sie in die Seitenbreite.
+
 Texteingaben verwenden die normale Tastatur, Zählwerte den Ziffernblock und Millimeterwerte die Dezimaltastatur. Dezimalkommas werden für die Berechnung in Punkte umgewandelt. Messwerte, die negativ sein können, besitzen eine Vorzeichen-Taste. Datumseingaben verwenden die native Datumsauswahl. Die konkrete Tastaturdarstellung wird vom Betriebssystem bestimmt.
 
 ## Lokale Daten

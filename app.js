@@ -185,10 +185,10 @@
   function brandImage() { return branding?.logo ? `<img class="practice-logo" src="${esc(branding.logo)}" alt="Praxislogo">` : ''; }
   function reportHeader(title, page) { return `<header class="dossier-header"><div><p>Untersuchungsdossier · ${page}</p><h2>${title}</h2></div>${brandImage()}</header><div class="patient-line"><strong>${esc([v('firstname'),v('surname')].filter(Boolean).join(' ')||'Name nicht angegeben')}</strong><span>Geboren: ${esc(v('birthdate')||'–')} · Untersuchung: ${esc(v('examDate')||v('date')||'–')}</span></div>`; }
   function reportRow(label,value) { return `<div class="result-row"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`; }
-  function segmentedScore(value,max,withNumber=true){
+  function segmentedScore(value,max,withNumber=true,segments=10){
     const number=Number(value);if(value===''||!Number.isFinite(number))return '';
     const fraction=Math.max(0,Math.min(1,number/max));
-    return `<span class="segmented-score" role="meter" aria-label="Skalenwert" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${number}"><span class="score-segments" aria-hidden="true">${Array.from({length:10},(_,i)=>`<span><i style="width:${Math.max(0,Math.min(1,fraction*10-i))*100}%"></i></span>`).join('')}</span>${withNumber?`<strong>${esc(value)}<small> / ${max}</small></strong>`:''}</span>`;
+    return `<span class="segmented-score" role="meter" aria-label="Skalenwert" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${number}"><span class="score-segments" style="--score-segment-count:${segments}" aria-hidden="true">${Array.from({length:segments},(_,i)=>`<span><i style="width:${Math.max(0,Math.min(1,fraction*segments-i))*100}%"></i></span>`).join('')}</span>${withNumber?`<strong>${esc(value)}<small> / ${max}</small></strong>`:''}</span>`;
   }
   function displayValue(key,unit='') { return v(key)===''?'Nicht angegeben':`${v(key)}${unit}`; }
   function displayYes(key) { return v(key)===''?'Nicht beantwortet':v(key)==='1'?'Ja':'Nein'; }
@@ -203,7 +203,7 @@
     const measures=[['openPainFree','Schmerzfreie Öffnung'],['openActive','Max. aktive Öffnung'],['openPassive','Max. passive Öffnung'],['lateralR','Rechts lateral'],['lateralL','Links lateral'],['protrusion','Protrusion'],['overjet','Overjet'],['overbite','Overbite']];
     return `<div class="dossier-actions"><button class="button primary" type="button" data-action="print">Dossier als PDF / drucken</button><button class="button" type="button" data-action="export-json">Fall speichern</button></div>
       <div class="abstract-print-frame"><section class="dossier-sheet summary-sheet abstract-sheet">${reportHeader('Abstract · Untersuchungsergebnisse','Zusammenfassung')}
-      <div class="dossier-scores"><div><span>Schmerzintensität · CPI</span><strong>${cpiOK?s.cpi:'–'}<small> / 100</small></strong>${segmentedScore(cpiOK?s.cpi:'',100,false)}</div><div><span>GCPS v2</span><strong>${gradeOK?'Grad '+s.grade:'Offen'}</strong><small>${disabilityOK?s.points+' / 6 Beeinträchtigungspunkte':'Angaben unvollständig'}</small>${segmentedScore(disabilityOK?s.points:'',6,false)}</div><div><span>PHQ-4</span><strong>${phqOK?s.phq:'–'}<small> / 12</small></strong><small>${phqOK?s.phqFlag[0]:'Angaben unvollständig'}</small>${segmentedScore(phqOK?s.phq:'',12,false)}</div></div>
+      <div class="dossier-scores"><div><span>Schmerzintensität · CPI</span><strong>${cpiOK?s.cpi:'–'}<small> / 100</small></strong>${segmentedScore(cpiOK?s.cpi:'',100,false)}</div><div><span>GCPS v2</span><strong>${gradeOK?'Grad '+s.grade:'Offen'}</strong><small>${disabilityOK?s.points+' / 6 Beeinträchtigungspunkte':'Angaben unvollständig'}</small>${segmentedScore(disabilityOK?s.points:'',6,false)}</div><div><span>PHQ-4</span><strong>${phqOK?s.phq:'–'}<small> / 12</small></strong><small>${phqOK?s.phqFlag[0]:'Angaben unvollständig'}</small>${segmentedScore(phqOK?s.phq:'',12,false,12)}</div></div>
       <div class="abstract-visuals"><div><h3>Profil Achse II</h3>${radarSvg([cpiOK?s.cpi/100:0,disabilityOK?s.disability/100:0,phqOK?s.phq/12:0,complete(['gcpsDaily','gcpsSocial','gcpsWork'])?Math.max(num('gcpsDaily'),num('gcpsSocial'),num('gcpsWork'))/10:0,Math.min(1,num('gcpsDays6m')/180)])}</div><div><h3>Schmerzzeichnung</h3><div class="dossier-drawing"><div><img src="assets/schmerzzeichnung.jpg" alt="Originalabbildung der Schmerzlokalisation">${state.drawing?`<img class="drawing-overlay" src="${esc(state.drawing)}" alt="Eingezeichnete Schmerzlokalisation">`:''}</div></div>${!state.drawing?'<p class="dossier-note">Keine Markierungen gespeichert.</p>':''}</div></div>
       <div class="abstract-details"><div><h3>Schmerz & Belastung</h3>${reportRow('Beeinträchtigungsscore',disabilityOK?s.disability+'/100':'Unvollständig')}${reportRow('Schmerztage / 6 Monate',displayValue('gcpsDays6m'))}${reportRow('Ausfalltage / 30 Tage',displayValue('gcpsDisabilityDays'))}${reportRow('Aktuell / stärkster / Ø Schmerz',['gcpsCurrent','gcpsWorst','gcpsAverage'].map(key=>v(key)===''?'–':v(key)).join(' / ')+' (0–10)')}${reportRow('Gelenkgeräusche / Kieferklemme',displayYes('sf5')+' / '+displayYes('sf6'))}${reportRow('Kiefersperre jemals / 30 Tage',displayYes('sf8')+' / '+displayYes('sf9'))}${reportRow('Hilfe bei Belastung gewünscht',displayYes('phqHelp'))}</div><div><h3>Funktionsmaße</h3>${measures.map(([key,label])=>reportRow(label,displayValue(key,' mm'))).join('')}</div></div>
       <h3>Diagnosen Achse I</h3><div class="diagnosis-summary">${dx}</div>
@@ -245,19 +245,30 @@
           const groupKey=key.split('-').slice(0,2).join('-');
           const parts=label.split(' · '),finding=parts.pop();
           if(!clinicalGroups.has(groupKey))clinicalGroups.set(groupKey,{label:parts.join(' · '),findings:[]});
-          clinicalGroups.get(groupKey).findings.push(`<span class="finding ${tone}"><span>${esc(finding)}</span><strong>${esc(value)}</strong></span>`);
+          clinicalGroups.get(groupKey).findings.push({label:finding,value,tone});
           return '';
         }
         const scoreMax=field.closest('.scale')?10:/^phq[1-4]$/.test(key)?3:null;
         const score=scoreMax&&!missing?segmentedScore(v(key),scoreMax):'';
         return `<div class="answer-item ${tone}"><dt>${esc(label)}${hidden?`<small>${esc(hidden)}</small>`:''}</dt><dd>${score||`<span class="answer-value">${esc(value)}</span>`}</dd></div>`;
       }).join('');
-      const clinicalRows=[...clinicalGroups.values()].map(group=>`<div class="answer-item clinical-findings"><dt>${esc(group.label)}</dt><dd class="answer-findings">${group.findings.join('')}</dd></div>`).join('');
-      return `<section class="answer-group"><header class="answer-group-heading"><span>${patientPages.includes(page)?'Patiententeil':'Untersucherbogen'}</span><h3>${esc(page.title)}</h3><p>${groups.size} dokumentierte Felder</p></header><dl class="answer-list">${rows}${clinicalRows}</dl></section>`;
+      const clinicalRows=renderClinicalCrossTables(clinicalGroups);
+      return `<section class="answer-group"><header class="answer-group-heading"><span>${patientPages.includes(page)?'Patiententeil':'Untersucherbogen'}</span><h3>${esc(page.title)}</h3><p>${groups.size} dokumentierte Felder</p></header>${rows?`<dl class="answer-list">${rows}</dl>`:''}${clinicalRows}</section>`;
     });
     const remaining=Object.keys(state.values).filter(key=>!covered.has(key));
     if(remaining.length)blocks.push(`<section class="answer-group"><h3>Weitere gespeicherte Angaben</h3><dl class="answer-list">${remaining.map(key=>`<div class="answer-item"><dt>${esc(key)}</dt><dd><span class="answer-value">${esc(JSON.stringify(v(key)))}</span></dd></div>`).join('')}</dl></section>`);
     return blocks.join('');
+  }
+  function renderClinicalCrossTables(groups){
+    const tables=new Map();
+    for(const group of groups.values()){
+      const parts=group.label.split(' · '),region=parts.pop(),title=parts.join(' · ')||'Untersuchungsbefunde';
+      if(!tables.has(title))tables.set(title,{columns:[],rows:[]});
+      const table=tables.get(title);
+      for(const finding of group.findings)if(!table.columns.includes(finding.label))table.columns.push(finding.label);
+      table.rows.push({region,findings:group.findings});
+    }
+    return [...tables].map(([title,table])=>`<div class="cross-table-wrap"><table class="clinical-cross-table"><caption>${esc(title)}</caption><thead><tr><th scope="col">Region / Befund</th>${table.columns.map(column=>`<th scope="col">${esc(column)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr><th scope="row">${esc(row.region)}</th>${table.columns.map(column=>{const finding=row.findings.find(item=>item.label===column);return `<td><span class="cross-value ${finding?.tone||'missing'}">${esc(!finding||finding.tone==='missing'?'Offen':finding.value)}</span></td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
   }
   function loadState() { try { return {...emptyState,...JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}; } catch { return {...emptyState}; } }
   function saveState() {
