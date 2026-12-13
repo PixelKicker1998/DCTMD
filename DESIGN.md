@@ -6,4 +6,4 @@ The practice code opens intake. Staff verify the case before handing over the de
 
 Keep native date fields, large touch targets, decimal keyboards and the original undistorted pain drawing. In clinical matrices the selected answer must be explicit. Tapping the selection again clears it. Small screens stack labeled findings vertically.
 
-Keep wording in German with Sie for patient instructions and the clinical terminology of the provided forms for examiners. Preserve the A4 summary and the complete answer ledger. The two diagnostic flowcharts are reference material for clinicians.
+Keep wording in German with Sie for patient instructions and the clinical terminology of the provided forms for examiners. Preserve the A4 summary and the complete answer ledger. The two diagnostic flowcharts display the computed decision paths. Keep clinician selections separate from unconfirmed proposals.

@@ -1,0 +1,203 @@
+// UKW-Flussdiagramme 12/2018. Die Auswertung liest nur Befunde, niemals die
+// Auswahl des Behandlers. Ein offener Knoten hat keinen ausgehenden Pfad.
+function diagnosticPaths(values){
+  const read=k=>values[k]==='1'?true:values[k]==='0'?false:null;
+  const any=(...xs)=>xs.includes(true)?true:xs.includes(null)?null:false;
+  const all=(...xs)=>xs.includes(false)?false:xs.includes(null)?null:true;
+  const not=x=>x===null?null:!x;
+  const includes=(k,x)=>{
+    const selected=values[k];
+    if(!Array.isArray(selected)||!selected.length)return null;
+    if(selected.includes('none')&&(k==='noiseSide'||selected.length>1))return null;
+    return selected.includes(x);
+  };
+  const sides=['R','L'];
+  const result={groups:{diagnoses:[],diagnosisJointR:[],diagnosisJointL:[]},sides:{},opening:null,unassigned:null};
+  if(values.protocol==='screen')return result;
+  const activities=k=>any(...[...'abcd'].map(c=>read(k+c)));
+  const pain=read('sf1')===true?
+    (values.sf3==='none'?false:['constant','intermittent'].includes(values.sf3)?activities('sf4'):null):read('sf1');
+  const headache=read('sq5')===true?activities('sq7'):read('sq5');
+  const lock=read('sq9')===true?read('sq10'):read('sq9');
+  const intermittent=read('sq9')===true?(read('sq11')===true?not(read('sq12')):read('sq11')):read('sq9');
+  const validMm=x=>/^-?\d+(\.\d+)?$/.test(x)&&Number.isFinite(+x);
+  if(validMm(values.openPassive)&&+values.openPassive>=0&&validMm(values.overbite)&&read('openInterrupted')!==true){
+    result.opening=+(+values.openPassive+ +values.overbite).toFixed(4);
+  }
+  const limited=result.opening===null?null:result.opening<40;
+  const withoutReduction=limited?'dd_no_reduction_limited':'dd_no_reduction';
+  const forSide=(condition,key,side)=>condition===true?includes(key,side.toLowerCase()):condition;
+  if(lock===true&&limited!==null&&!values.lockSide?.length)result.unassigned=withoutReduction;
+  const opening=['open','passive'],motions=[...opening,'right','left','pro'];
+  for(const side of sides){
+    const traces=[{},{}],painDx=[],jointDx=result.groups['diagnosisJoint'+side];
+    const record=(i,id,value,label)=>{traces[i][id]={value,label};return value;};
+    const symptom=(...args)=>record(0,...args);
+    const joint=(...args)=>record(1,...args);
+    const location=key=>includes('examPain'+side,key);
+    const finding=(prefix,i,kind='familiar')=>{
+      const key=prefix+side+'-'+i+'-';
+      const flag=read(key+kind);
+      // Ein ausdrücklich schmerzfreier Test kann keinen bekannten Schmerz auslösen.
+      if(kind==='familiar'&&read(key+'pain')===false)return flag===true?null:false;
+      return flag;
+    };
+    const muscle=any(location('temporalis'),location('masseter'));
+    const articular=location('joint');
+    let myalgia=pain,arthralgia=pain;
+    symptom('pain',pain,'Regionaler, veränderbarer Schmerz · SF 3/4');
+    if(pain===true){
+      symptom('site',any(muscle,articular),'Schmerzort bestätigt · U1a');
+      myalgia=muscle;
+      if(muscle===true){
+        const matched=[0,1].filter(i=>location(['temporalis','masseter'][i])===true);
+        const palp=matched.flatMap(i=>[0,1,2].map(j=>i*3+j));
+        const familiar=palp.filter(i=>finding('palp',i)===true);
+        const provoked=any(...matched.flatMap(i=>opening.map(prefix=>finding(prefix,i))),
+          ...palp.map(i=>finding('palp',i)));
+        myalgia=symptom('muscle',provoked,'Bekannter Muskelschmerz am bestätigten Ort · U4/9');
+        if(myalgia===true)painDx.push('myalgia');
+        if(myalgia!==null){
+          const withPalpation=read('palp5'+side)===true?any(...palp.map(i=>finding('palp',i))):null;
+          symptom('five',withPalpation,'Bekannter Muskelschmerz bei 5 s Palpation · U9');
+          if(withPalpation===true){
+            const referred=any(...familiar.map(i=>finding('palp',i,'referred')));
+            symptom('referred',referred,'Über die Muskelgrenze hinaus · U9');
+            if(referred===true)painDx.push('myofascial_referred');
+            if(referred===false){
+              const spread=any(...familiar.map(i=>finding('palp',i,'spread')));
+              symptom('spread',spread,'Über die palpierte Stelle hinaus · U9');
+              if(spread!==null)painDx.push(spread?'myofascial':'local_myalgia');
+            }
+          }
+        }
+      }
+      arthralgia=articular;
+      if(articular===true){
+        arthralgia=symptom('articular',any(...motions.map(p=>finding(p,2)),finding('palpJoint',0),finding('palpJoint',1)),
+          'Bekannter Gelenkschmerz · U4/5/9');
+        if(arthralgia===true)painDx.push('arthralgia_'+side.toLowerCase());
+      }
+    }
+    const previous=forSide(lock,'lockSide',side);
+    const reported=any(forSide(read('sq8'),'noiseSide',side),finding('sound',0,'patient'),
+      finding('exc',0,'patient'),finding('exc',1,'patient'));
+    joint('lock',previous,'Frühere Klemme mit Essbeeinträchtigung · SF 9/10');
+    if(previous===true){
+      joint('width',not(limited),'Passive Öffnung inkl. Overbite ≥ 40 mm · U4c');
+      if(limited!==null)jointDx.push(withoutReduction);
+    }
+    if(previous===false){
+      joint('noise',reported,'Geräusch vom Patienten angegeben · SF 8 / U6/7');
+      if(reported===true){
+        const op=finding('sound',0,'open'),cl=finding('sound',0,'close'),ex=finding('exc',0,'examiner');
+        const click=any(all(op,cl),all(any(op,cl),ex));
+        joint('click',click,'Knacken in erforderlicher Kombination · U6/7');
+        if(click===true){
+          const recurring=forSide(intermittent,'intermittentSide',side);
+          joint('recurring',recurring,'Intermittierende Klemme · SF 11/12');
+          if(recurring===false)jointDx.push('dd_reduction');
+          if(recurring===true){
+            const detected=finding('block',0,'lock');
+            const reduction=detected===false?true:detected===true?any(finding('block',0,'patient'),finding('block',0,'examiner')):null;
+            joint('reduce',reduction,detected===false?'Klemme klinisch nicht feststellbar · U8':'Durch Manöver reponierbar · U8');
+            if(reduction!==null)jointDx.push(reduction?'dd_reduction_lock':'dd_no_reduction_limited');
+          }
+        }
+      }
+    }
+    joint('noiseDJ',reported,'Geräuschanamnese · SF 8 / U6/7');
+    if(reported===true){
+      const crepitus=any(finding('sound',1,'open'),finding('sound',1,'close'),finding('exc',1,'examiner'));
+      joint('crepitus',crepitus,'Reiben vom Untersucher festgestellt · U6/7');
+      if(crepitus===true)jointDx.push('degenerative');
+    }
+    result.sides[side]={traces,painDx,jointDx,related:any(myalgia,arthralgia)};
+  }
+  const related=any(...sides.map(s=>result.sides[s].related));
+  for(const side of sides){
+    const {traces,painDx}=result.sides[side];
+    function check(id,value,label){
+      traces[0][id]={value,label};
+      return value===true;
+    }
+    if(check('related',related,'Myalgie oder Arthralgie im Befund')&&
+       check('head',headache,'Veränderbarer Schläfenkopfschmerz · SF 5/7')&&
+       check('temple',includes('headache'+side,'temporal'),'Schläfenlokalisation bestätigt · U1b')&&
+       check('typical',any(...[...motions.map(p=>p+side+'-0'),...[0,1,2].map(i=>'palp'+side+'-'+i)].map(k=>read(k+'-headache'))),'Bekannter Kopfschmerz · U4/5/9')&&
+       check('excluded',read('headacheExclusion'),'Keine bessere Erklärung durch andere Diagnose')){
+      painDx.push('headache');
+    }
+    for(const dx of painDx)if(!result.groups.diagnoses.includes(dx))result.groups.diagnoses.push(dx);
+  }
+  return result;
+}
+
+// Koordinaten im Originalblatt (1307 × 1010). Knoten und Verbindungen
+// verwenden dieselben IDs wie die Auswertung und die textliche Begründung.
+const flowGeometry=[
+  {
+    pain:[301,223,351,77,'477,300 477,324','652,261 736,261 736,376 820,376'],
+    site:[329,324,298,43,'477,367 477,389','627,345 724,345 724,376 820,376'],
+    muscle:[203,397,244,126,'255,523 255,784','447,460 531,460 531,553'],
+    five:[402,553,258,44,'531,597 531,612 604,612 604,627',''],
+    referred:[501,627,205,60,'604,687 605,802','501,657 493,657 493,679'],
+    spread:[402,679,183,59,'494,738 494,757','402,708 376,708 376,805'],
+    articular:[713,410,163,225,'794,635 794,757','713,523 685,523 685,428 659,428'],
+    related:[809,209,290,27,'955,236 955,257',''],
+    head:[783,257,343,76,'955,333 955,360 1045,360 1045,387','783,295 758,295 758,376 820,376'],
+    temple:[961,387,169,76,'1045,463 1045,490','961,426 924,426 924,406 888,406'],
+    typical:[956,490,179,142,'1046,632 1046,662','956,561 888,561 888,406'],
+    excluded:[956,662,180,76,'1046,738 1046,784','956,700 888,700 888,406']
+  },{
+    lock:[609,212,175,92,'696,304 696,421','609,258 579,258'],
+    width:[629,421,135,59,'697,480 697,502 727,502 727,674','629,451 597,451 597,590'],
+    noise:[324,212,255,92,'451,304 451,319','324,258 282,258 282,395'],
+    click:[325,319,253,110,'451,429 451,442','325,374 282,374 282,395'],
+    recurring:[351,442,201,77,'452,519 452,533','351,478 321,478 321,617'],
+    reduce:[352,533,201,60,'452,593 452,665','553,562 597,562 597,590'],
+    noiseDJ:[829,212,212,126,'935,338 935,374','1041,275 1076,275 1076,451'],
+    crepitus:[832,374,205,60,'935,434 935,626','1037,403 1076,403 1076,451']
+  }
+];
+const flowEndpoints={
+  myalgia:[252,812,66,29],local_myalgia:[376,834,61,29],myofascial:[494,786,54,29],
+  myofascial_referred:[605,831,89,29],arthralgia:[794,786,70,29],headache:[1046,819,86,35],
+  dd_no_reduction_limited:[598,632,112,42],dd_no_reduction:[693,728,114,55],
+  dd_reduction:[321,650,64,33],dd_reduction_lock:[452,705,100,40],degenerative:[935,668,73,42],
+  other:[888,376,68,30],otherPain:[582,429,76,29],otherJoint:[282,434,50,39],otherDJ:[1076,490,50,39]
+};
+function markedFlow(side,index){
+  const trace=side.traces[index],marks=[],lines=[];
+  const ends=new Set(index?side.jointDx:side.painDx.map(k=>k.startsWith('arthralgia')?'arthralgia':k));
+  function line(points){
+    if(points)lines.push(`<polyline points="${points}" fill="none" stroke="#0857d4" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>`);
+  }
+  for(const [id,{value}] of Object.entries(trace)){
+    const [x,y,w,h,yes,no]=flowGeometry[index][id];
+    const color=value===null?'#a86005':'#0857d4';
+    marks.push(`<rect data-node="${id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${color}" fill-opacity=".065" stroke="${color}" stroke-width="3.5" ${value===null?'stroke-dasharray="9 6"':''}/>`);
+    if(value===null)continue;
+    line(value?yes:no);
+    if(value===false){
+      if(['pain','site','head','temple','typical','excluded'].includes(id))ends.add('other');
+      if(['noise','click'].includes(id))ends.add('otherJoint');
+      if(['noiseDJ','crepitus'].includes(id))ends.add('otherDJ');
+      if(id==='articular')ends.add('otherPain');
+    }
+  }
+  if(trace.muscle){
+    line('477,389 325,389 325,397');
+    if(trace.muscle.value===true)line('255,539 461,539 461,553');
+    if(trace.five?.value===false){
+      line('660,575 685,575 685,428 659,428');ends.add('otherPain');
+    }
+  }
+  if(trace.articular)line('477,389 794,389 794,410');
+  for(const key of ends){
+    const [cx,cy,rx,ry]=flowEndpoints[key];
+    const color=key.startsWith('other')?'#0857d4':'#007660';
+    marks.push(`<ellipse data-end="${key}" cx="${cx}" cy="${cy}" rx="${rx+2}" ry="${ry+2}" stroke="${color}" stroke-width="6" fill="none"/>`);
+  }
+  return `<span class="flow-image"><img src="assets/flussdiagramm-${index+1}.png" alt="${index?'Gelenkdiagnosen':'Schmerzdiagnosen und Kopfschmerzen'} · UKW 12/18"><svg aria-hidden="true" viewBox="0 0 1307 1010">${lines.join('')}${marks.join('')}</svg></span>`;
+}

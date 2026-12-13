@@ -26,7 +26,7 @@
   function attr(key, value) { return v(key) === String(value) ? ' checked' : ''; }
   function yesNo(key, labels = ['Nein','Ja']) { return choices(key, labels.map((x,i) => [String(i),x])); }
   function choices(key, options, extraClass = '') {
-    return `<div class="choice-grid ${extraClass}">${options.map(([value,label]) => `<div class="choice"><input type="radio" id="${key}-${value}" name="${key}" value="${value}" data-key="${key}"${attr(key,value)}><label for="${key}-${value}">${label}</label></div>`).join('')}</div>`;
+    return `<div class="choice-grid ${extraClass}" ${key.startsWith("wear")?"data-rating":""}>${options.map(([value,label]) => `<div class="choice"><input type="radio" id="${key}-${value}" name="${key}" value="${value}" data-key="${key}"${attr(key,value)}><label for="${key}-${value}">${label}</label></div>`).join('')}</div>`;
   }
   function checks(key, options) {
     const vals = Array.isArray(v(key, [])) ? v(key, []) : [];
@@ -155,7 +155,7 @@
       const n=i+1,key=form.key+n,heading=form.headings?.[n];
       const answers=form.night&&n<3?form.night:form.answers;
       const choicesHtml=answers?choices(key,answers.map((answer,j)=>[String(form.reverse?4-j:j+(form.start||0)),answer]),'frequency'):
-        scale(key,'Keine Einschränkung','Starke Einschränkung')+`<button type="button" class="erase" data-clear="${key}">Angabe löschen</button>`;
+        scale(key,'Keine Einschränkung','Starke Einschränkung');
       return (heading?`<h2>${heading}</h2>`:'')+question(n+'. '+label,choicesHtml);
     }).join('');
     return card(rows+(form.key==='mood'?select('moodDifficulty','Falls Probleme vorliegen, wie sehr erschwerten diese Ihre Arbeit, den Haushalt oder den Umgang mit anderen Menschen?',['Überhaupt nicht','Etwas','Relativ stark','Sehr stark']):''));
@@ -262,21 +262,82 @@
         select('wear'+label.split(' ').join(''),'Sextant '+label,['0','1','2','3','4'])).join('')+
       yn('cheek','Wangenimpressionen')+yn('tongue','Zungenimpressionen'));
   }
-  function diagrams(){
-    return ['Schmerzbezogene CMD-Diagnosen und Kopfschmerzen','Intraartikuläre und degenerative Dysfunktionen'].map((title,i)=>
-      `<details class="diagram"><summary>${title}</summary><button type="button" data-action="zoom" aria-label="Ansicht vergrößern oder verkleinern"><img src="assets/flussdiagramm-${i+1}.png" alt="${title} · UKW, Version 12/18"></button></details>`).join('');
+  const dxGroups=['diagnoses','diagnosisJointR','diagnosisJointL'];
+  const dxTitles=['Schmerzdiagnosen','Kiefergelenk rechts','Kiefergelenk links'];
+  const dxNames=ids=>ids.map(id=>esc(diagnosisLabels[id]||id)).join(', ');
+  const flowTitles=['Schmerzbezogene CMD-Diagnosen und Kopfschmerzen','Intraartikuläre und degenerative Dysfunktionen'];
+  const sideName=s=>s==='R'?'Rechts':'Links';
+  function flowLegend(){
+    return '<div class="flow-legend"><span>Entscheidungsweg</span><span>Angabe offen</span><span>Vorschlag</span></div>';
+  }
+  function diagramContent(paths,index){
+    return ['R','L'].map(side=>{
+      const result=paths.sides[side],trace=result.traces[index];
+      const steps=Object.values(trace).map(({value,label})=>reportRow(label,value===null?'Offen':value?'Ja':'Nein')).join('');
+      return `<div data-trace="${side}" ${side==='L'?'hidden':''}>
+        <p><strong>${sideName(side)}</strong> · ${dxNames(index?result.jointDx:result.painDx)||'Kein eindeutiger Vorschlag'}</p>
+        <div class="flow-scroll"><button type="button" data-action="zoom" aria-label="Ansicht vergrößern oder verkleinern">${markedFlow(result,index)}</button></div>
+        <div class="reasoning">${steps}</div></div>`;
+    }).join('');
+  }
+  function diagrams(paths){
+    return flowTitles.map((title,i)=>`<details class="diagram"><summary>${title}</summary>
+      <div class="flow-tabs">${['R','L'].map(side=>`<button type="button" data-action="trace" data-side="${side}" aria-pressed="${side==='R'}">${sideName(side)}</button>`).join('')}</div>
+      ${flowLegend()}<div data-chart="${i}">${diagramContent(paths,i)}</div></details>`).join('');
+  }
+  function printFlows(paths){
+    if(!paths.sides.R)return '';
+    return ['R','L'].map(side=>{
+      const result=paths.sides[side];
+      return `<section class="trace-page dossier-sheet">${reportHeader('Entscheidungswege · '+sideName(side),'Achse I')}
+        ${flowLegend()}<p class="dossier-note">Automatische Vorschläge nach Befund. Die Auswahl des Behandlers steht auf Seite 1.</p>
+        ${flowTitles.map((title,i)=>`<div class="trace-print"><h3>${title}</h3>${markedFlow(result,i)}
+          <p>Vorschlag · ${dxNames(i?result.jointDx:result.painDx)||'Kein eindeutiger Vorschlag'}</p></div>`).join('')}</section>`;
+    }).join('');
+  }
+  function suggestion(paths,key){
+    const labels=paths.groups[key];
+    const accepted=labels.length&&labels.every(id=>v(key,[]).includes(id));
+    const status=accepted?'Übernommen':labels.length?'Übernehmen':'';
+    return `<div class="dx-hint"><div><strong>Vorschlag</strong><p>${dxNames(labels)||'Kein eindeutiger Vorschlag'}</p></div>
+      ${status?`<button type="button" class="button" data-action="accept-dx" data-group="${key}" ${accepted?'disabled':''}>${status}</button>`:''}</div>`;
+  }
+  function extraCriteria(){
+    const laterality=(key,label)=>question(label,checks(key,[['r','Rechts'],['l','Links']]));
+    return (v('sq9')==='1'&&v('sq10')==='1'?laterality('lockSide','Auf welcher Seite bestand die Kieferklemme mit Essbeeinträchtigung (SF 9/10)?'):'')+
+      (v('sq9')==='1'&&v('sq11')==='1'&&v('sq12')==='0'?laterality('intermittentSide','Auf welcher Seite bestand die intermittierende Kieferklemme (SF 11/12)?'):'')+
+      (v('sq5')==='1'?yn('headacheExclusion','Wurde eine bessere Erklärung für den Schläfenkopfschmerz durch eine andere Diagnose ausgeschlossen?'):'')+
+      sides((s,name)=>['temporalis','masseter'].some(m=>v('examPain'+s,[]).includes(m))?
+        yn('palp5'+s,'Wurden die Muskelbefunde '+name+' bei 5 Sekunden Palpation erhoben (U9)?'):'');
+  }
+  function refreshSuggestions(){
+    const paths=diagnosticPaths(state.values);
+    app.querySelectorAll('[data-suggest]').forEach(node=>node.innerHTML=suggestion(paths,node.dataset.suggest));
+    app.querySelectorAll('[data-chart]').forEach(node=>{
+      const active=node.querySelector('[data-trace]:not([hidden])')?.dataset.trace;
+      node.innerHTML=diagramContent(paths,Number(node.dataset.chart));
+      if(active==='L')node.querySelectorAll('[data-trace]').forEach(panel=>panel.hidden=panel.dataset.trace!=='L');
+    });
+    const hint=app.querySelector('#unassigned');
+    if(hint)hint.textContent=paths.unassigned?'Seite offen · '+diagnosisLabels[paths.unassigned]:'';
   }
   function diagnoses(){
     const opts=keys=>keys.map(k=>[k,diagnosisLabels[k]]);
+    const pain=opts(['none','myalgia','local_myalgia','myofascial','myofascial_referred','arthralgia_r','arthralgia_l','headache']);
     const joint=opts(['none','dd_reduction','dd_reduction_lock','dd_no_reduction_limited','dd_no_reduction','degenerative','subluxation']);
-    const opening=['openPassive','overbite'].every(k=>v(k)!=='')?`${+(num('openPassive')+num('overbite')).toFixed(2)} mm`:'Offen';
-    return card(reportRow('Max. passive Öffnung inkl. Overbite',opening)+
-      [['sf3','Regionaler Schmerz (SF 3)'],['sf4','Durch Kieferaktivitäten verändert (SF 4)'],['sq5','Schläfenkopfschmerz (SF 5)'],['sq7','Durch Kieferaktivitäten verändert (SF 7)'],['sq8','Gelenkgeräusche (SF 8)'],['sq9','Kieferklemme (SF 9)'],['sq10','Essen eingeschränkt (SF 10)'],['sq11','Intermittierende Klemme (SF 11)'],['sq12','Aktuell blockiert (SF 12)']].map(([key,label])=>reportRow(label,symptomValue(key))).join('')+
-      diagrams(),'Diagnosehilfe · DC/TMD')+
-      card(checks('diagnoses',opts(['none','myalgia','local_myalgia','myofascial','myofascial_referred','arthralgia_r','arthralgia_l','headache'])),'Schmerzdiagnosen')+
-      sides((s,name)=>card(checks('diagnosisJoint'+s,joint),'Kiefergelenk '+name))+
+    const paths=diagnosticPaths(state.values),enabled=!!paths.sides.R;
+    const opening=paths.opening===null?'Offen':paths.opening.toLocaleString('de-DE')+' mm';
+    const extra=enabled?extraCriteria():'';
+    const summary=[['sf3','Regionaler Schmerz (SF 3)'],['sf4','Durch Kieferaktivitäten verändert (SF 4)'],['sq5','Schläfenkopfschmerz (SF 5)'],['sq7','Durch Kieferaktivitäten verändert (SF 7)'],['sq8','Gelenkgeräusche (SF 8)'],['sq9','Kieferklemme (SF 9)'],['sq10','Essen eingeschränkt (SF 10)'],['sq11','Intermittierende Klemme (SF 11)'],['sq12','Aktuell blockiert (SF 12)']].map(([key,label])=>reportRow(label,symptomValue(key))).join('');
+    return (enabled?card(reportRow('Max. passive Öffnung inkl. Overbite',opening)+
+      '<details><summary>Symptome im Überblick</summary>'+summary+'</details>'+extra+
+      `<p id="unassigned" class="subtle">${paths.unassigned?'Seite offen · '+diagnosisLabels[paths.unassigned]:''}</p>`+diagrams(paths),'Entscheidungswege'):
+      card('<p>Für automatische Vorschläge ist der DC/TMD-Symptomfragebogen erforderlich. Im reinen Screening bleibt die Auswahl manuell.</p>'+
+        flowTitles.map((title,i)=>`<details class="diagram"><summary>${title}</summary><button type="button" data-action="zoom" aria-label="Ansicht vergrößern oder verkleinern"><img src="assets/flussdiagramm-${i+1}.png" alt="${title} · UKW 12/18"></button></details>`).join('')))+
+      dxGroups.map((key,i)=>card((enabled?`<div data-suggest="${key}" aria-live="polite">${suggestion(paths,key)}</div>`:'')+checks(key,i?joint:pain),dxTitles[i])).join('')+
       card(drawingPreview()+grid(count('painRegions','Anzahl der Schmerzregionen'),textField('painSpread','Schmerzausbreitung')),'Schmerzzeichnung · Achse II');
   }
+
   const findingHint='N für Nein, J für Ja. Erneutes Antippen lässt den Befund offen.';
   const clinic=[
     page('Basisbefunde','Lokalisation und Schneidekantenbeziehungen dokumentieren.',renderExamBasics,'FUA 1–3'),
@@ -286,7 +347,7 @@
     page('Palpation',findingHint,palpation,'FUA 9–10'),
     page('Dynamische und statische Tests',findingHint,tests,'FUA 11–12'),
     page('Zahnverschleiß','Tragen Sie für jeden Sextanten den höchsten Wert ein.',wear,'TWES 2.0'),
-    page('Diagnosen Achse I','Die Flussdiagramme unterstützen die klinische Beurteilung. Die Diagnosen werden manuell ausgewählt.',diagnoses),
+    page('Diagnosen Achse I','Prüfen Sie die markierten Wege. Vorschläge können Sie übernehmen und einzeln ändern. Ihre Auswahl bleibt bei Befundänderungen erhalten.',diagnoses),
     page('Auswertung','Übersicht, Skalen und vollständiges Antwortprotokoll.',renderDossier)
   ];
   function num(key) { const n = Number(v(key)); return Number.isFinite(n) ? n : 0; }
@@ -330,32 +391,52 @@
   function attention(){
     return num('mood9')>0?'<p class="attention" role="alert">PHQ-9 · Frage 9 positiv beantwortet. Bitte sofort persönlich besprechen und Sicherheit abklären.</p>':'';
   }
+  function profileRow({name,value,max,description}){
+    const missing=value===null;
+    const bar=missing?'':`<span class="meter" role="meter" aria-label="${esc(name)}" aria-valuenow="${value}" aria-valuemin="0" aria-valuemax="${max}"><i style="width:${100*value/max}%"></i></span>`;
+    return `<div class="profile-row"><span>${esc(name)}</span><div>${bar}</div>
+      <strong>${missing?'Offen':value.toLocaleString('de-DE')+` <small>/ ${max}</small>`}</strong>
+      <span>${missing?'':esc(description)}</span></div>`;
+  }
+  function keyScore(name,value,max,note){
+    return `<div><span>${name}</span><strong>${value??'–'}<small> / ${max}</small></strong>
+      ${segmentedScore(value??'',max,false,max<=12?max:10)}<small>${note}</small></div>`;
+  }
   function renderDossier(){
     const skip=v('protocol')==='screen'&&v('screenPain')!=='1';
-    const s=evaluateCase(skip?{protocol:'screen'}:state.values);
-    const dx=['diagnoses','diagnosisJointR','diagnosisJointL'].map((key,i)=>`<div><h4>${['Schmerzdiagnosen','Rechtes Kiefergelenk','Linkes Kiefergelenk'][i]}</h4><p>${esc(v(key,[]).map(x=>diagnosisLabels[x]||x).join(', ')||'Nicht dokumentiert')}</p></div>`).join('');
+    const s=evaluateCase(skip?{protocol:'screen'}:state.values),paths=diagnosticPaths(state.values);
+    const dx=dxGroups.map((key,i)=>{
+      const selected=v(key,[]),proposed=paths.groups[key];
+      const showProposal=!Object.hasOwn(state.values,key)&&proposed.length;
+      return `<div><h4>${dxTitles[i]}</h4><p>${showProposal?'<b>Vorschlag · </b>'+dxNames(proposed):dxNames(selected)||'Offen'}</p></div>`;
+    }).join('');
     const measures=[['openPainFree','Schmerzfreie Öffnung'],['openActive','Max. aktive Öffnung'],['openPassive','Max. passive Öffnung'],['lateralR','Rechts lateral'],['lateralL','Links lateral'],['protrusion','Protrusion'],['overjet','Overjet'],['overbite','Overbite']];
     const radar=s.grade!==null&&s.phq!==null?[s.cpi/100,s.disability/100,s.phq/12,Math.max(num('gcpsDaily'),num('gcpsSocial'),num('gcpsWork'))/10,Math.min(1,num('gcpsDays6m')/180)]:[null,null,null,null,null];
-    const profile=s.profile.map(r=>reportRow(r.name,r.value===null?'Offen':`${r.value.toLocaleString('de-DE')} / ${r.max}  ${r.description}`)).join('');
+    const profile=[{name:'GCPS · Beeinträchtigung',value:s.disability,max:100,description:''},...s.profile].map(profileRow).join('');
     const subscales=v('protocol')==='screen'?'':`<p class="dossier-note">PSS-10 · Rohwerte für Hilflosigkeit ${s.h??'–'} und Selbstwirksamkeit ${s.s??'–'}. Gesamtwert auf 0–40 umgerechnet.<br>JFLS · Kauen, Mobilität, Kommunikation ${s.domains.map(x=>x===null?'–':x.toLocaleString('de-DE',{maximumFractionDigits:2})).join(' / ')}. PHQ-4 aus PHQ-9 und GAD-7.</p>`;
+    const phqText=s.phq===null?'Angaben unvollständig':s.phq>=9?'Rote Fahne':s.phq>=6?'Gelbe Fahne':'Normalbereich';
+    const keyScores=keyScore('Schmerzintensität · CPI',s.cpi,100,(esc(v('gcpsDays6m'))||'–')+' Schmerztage in 6 Monaten')+
+      keyScore('GCPS v2 · '+(s.grade===null?'Grad offen':'Grad '+s.grade),s.points,6,'Beeinträchtigungspunkte · '+(esc(v('gcpsDisabilityDays'))||'–')+' Ausfalltage')+
+      keyScore('PHQ-4 · Belastung',s.phq,12,phqText);
+    const details=`<div><h3>Funktionsmaße</h3>${measures.map(([key,label])=>reportRow(label,v(key)===''?'–':displayValue(key,' mm'))).join('')}</div>
+      <div><h3>Schmerzzeichnung</h3>${skip?'Nicht erhoben':drawingPreview()}
+      ${reportRow('Regionen',v('painRegions')||'–')}${reportRow('Ausbreitung',v('painSpread')||'–')}</div>`;
     return `<div class="dossier-actions"><button class="button primary" type="button" data-action="print">Dossier als PDF / drucken</button><button class="button" type="button" data-action="export-json">Fall speichern</button></div>
       <div class="abstract-print-frame"><section class="dossier-sheet summary-sheet abstract-sheet">${reportHeader('Abstract · Untersuchungsergebnisse',protocols[v('protocol')])}
       ${attention()}
-      ${skip?'<p>Screening · Einstiegsfrage verneint oder offen. Keine weiteren Skalen ausgewertet.</p>':`<div class="dossier-scores">
-      <div><span>Schmerzintensität · CPI</span><strong>${s.cpi??'–'}<small> / 100</small></strong>${segmentedScore(s.cpi??'',100,false)}</div>
-      <div><span>GCPS v2</span><strong>${s.grade===null?'Offen':'Grad '+s.grade}</strong><small>${s.points===null?'Angaben unvollständig':s.points+' / 6 Beeinträchtigungspunkte'}</small>${segmentedScore(s.points??'',6,false)}</div>
-      <div><span>PHQ-4</span><strong>${s.phq??'–'}<small> / 12</small></strong><small>${s.phq===null?'Angaben unvollständig':s.phq>=9?'Rote Fahne':s.phq>=6?'Gelbe Fahne':'Normalbereich'}</small>${segmentedScore(s.phq??'',12,false,12)}</div></div>`}
-      <div class="abstract-visuals"><div><h3>Profil Achse II</h3>${radarSvg(radar)}<p class="dossier-note">${radar.includes(null)?'Radarprofil unvollständig.':'Achsen auf 0–100 % normiert.'}</p></div>
-      <div><h3>Schmerzzeichnung</h3>${skip?'Nicht erhoben':drawingPreview()}${reportRow('Regionen',displayValue('painRegions'))}${reportRow('Ausbreitung',displayValue('painSpread'))}</div></div>
-      <div class="abstract-details"><div><h3>Beschwerden und Skalen</h3>
-      ${v('protocol')==='full'?'':reportRow('Einstiegsfrage · Schmerz',displayYes('screenPain'))}
-      ${profile}${subscales}
-      ${skip?'':reportRow('Beeinträchtigung',s.disability===null?'Offen':s.disability+' / 100')+reportRow('Schmerztage / 6 Monate',displayValue('gcpsDays6m'))+reportRow('Ausfalltage / 30 Tage',displayValue('gcpsDisabilityDays'))}</div>
-      <div><h3>Funktionsmaße</h3>${measures.map(([key,label])=>reportRow(label,displayValue(key,' mm'))).join('')}
-      ${reportRow('Geräusche / Klemme / Sperre',['sq8','sq9','sq13'].map(symptomValue).join(' / '))}</div></div>
       <h3>Diagnosen Achse I</h3><div class="diagnosis-summary">${dx}</div>
-      <footer class="sheet-footer">Untersucher/in · ${esc(v('examiner')||'Nicht angegeben')} · Scores und Diagnosen fachlich prüfen. Fehlende Angaben sind keine unauffälligen Befunde.</footer></section></div>
-      <section class="explicit-answers"><header class="appendix-heading">${brandImage()}<h2>Explizite Antworten</h2><p>Aufnahme, Patiententeil und Untersuchung. Ausgeblendete Antworten sind gekennzeichnet.</p></header>${renderAnswerLedger()}</section>`;
+      ${paths.unassigned?`<p class="dossier-note">Vorschlag ohne Seitenzuordnung · ${dxNames([paths.unassigned])}</p>`:''}
+      ${skip?'<p>Screening · Einstiegsfrage verneint oder offen. Keine weiteren Skalen ausgewertet.</p>':`<div class="dossier-scores">${keyScores}</div>
+        <h3>Profil Achse II</h3><div class="profile-bars">${profile}</div>`}
+      <div class="abstract-details">${details}</div>
+      <footer class="sheet-footer">Untersucher/in · ${esc(v('examiner')||'Nicht angegeben')} · Als Vorschlag markierte Diagnosen sind unbestätigt. Balken zeigen den Anteil am jeweiligen Skalenmaximum.</footer></section></div>
+      <section class="explicit-answers"><header class="appendix-heading">${brandImage()}<h2>Explizite Antworten</h2><p>Aufnahme, Patiententeil und Untersuchung. Ausgeblendete Antworten sind gekennzeichnet.</p></header>
+      ${skip?'':`<div class="dossier-profile">${radarSvg(radar)}<div>
+        <h3>Radarprofil</h3><p class="dossier-note">${radar.includes(null)?'Radarprofil unvollständig.':'Achsen auf 0–100 % normiert.'}</p>
+        ${v('protocol')==='full'?'':reportRow('Einstiegsfrage · Schmerz',displayYes('screenPain'))}
+        ${reportRow('Geräusche / Klemme / Sperre',['sq8','sq9','sq13'].map(symptomValue).join(' / '))}
+        ${subscales}</div></div>`}
+      ${renderAnswerLedger()}</section>${printFlows(paths)}`;
   }
   function renderAnswerLedger(only) {
     const covered=new Set();
@@ -675,6 +756,16 @@
     const invalid=!Number.isFinite(n)||(min!==null&&n<+min)||(max!==null&&n>+max);
     field.setCustomValidity(value!==''&&invalid?(max!==null?`Bitte einen Wert von ${min} bis ${max} eingeben.`:'Bitte eine gültige Zahl eingeben.'):'');
   }
+  // Beim Klick hat der Browser das Radio bereits aktiviert. Im Datensatz
+  // steht noch die vorige Wahl, auch bei Tastatur- und Label-Aktivierung.
+  app.addEventListener('click',e=>{
+    const f=e.target;
+    if(f.type!=='radio'||!f.dataset.key||!f.closest('.scale,.frequency,[data-rating]'))return;
+    if(v(f.dataset.key)===f.value){
+      f.checked=false;
+      f.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+  });
   app.addEventListener('input',e=>{
     const f=e.target,key=f.dataset.key;
     if(!key||(!practice()&&state.stage!=='patient'))return;
@@ -689,7 +780,9 @@
         if(f.value==='none'||other.value==='none'||(f.value.startsWith('dd_')&&other.value.startsWith('dd_')))other.checked=false;
       }
       state.values[key]=fields.filter(field=>field.checked).map(field=>field.value);
-    }else state.values[key]=f.value;
+    }else if(f.type==='radio'&&!f.checked)delete state.values[key];
+    else state.values[key]=f.value;
+    if(state.stage==='clinic'&&(dxGroups.includes(key)||['lockSide','intermittentSide','headacheExclusion','palp5R','palp5L'].includes(key)))refreshSuggestions();
     for(const node of app.querySelectorAll('[data-when]')){
       node.classList.toggle('hidden',!matches(node.dataset.when,node.dataset.values));
     }
@@ -711,10 +804,6 @@
     if(action==='back'){go(-1);return;}
     if(action==='finish-branding'){document.querySelector('#brandingDialog').close();render();showSplash();return;}
     if(state.stage==='patient'&&action==='interrupt'){closeDrawer();openPasscode();return;}
-    if(state.stage==='patient'&&button.dataset.clear){
-      const key=button.dataset.clear;
-      delete state.values[key];app.querySelectorAll(`[name="${key}"]`).forEach(f=>f.checked=false);saveState();return;
-    }
     if(!practice())return;
     if(action==='lock'){
       unlocked=false;importAuthorized=false;closeDrawer();render();return;
@@ -729,6 +818,21 @@
     if(action==='import-json')openPasscode('import');
     if(action==='reset')openPasscode('reset');
     if(action==='print'&&state.stage==='clinic')printDossier();
+    if(action==='trace'){
+      const chart=button.closest('.diagram');
+      chart.querySelectorAll('[data-side]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      chart.querySelectorAll('[data-trace]').forEach(panel=>panel.hidden=panel.dataset.trace!==button.dataset.side);
+    }
+    if(action==='accept-dx'&&state.stage==='clinic'){
+      const key=button.dataset.group;
+      if(!dxGroups.includes(key))return;
+      const proposed=diagnosticPaths(state.values).groups[key];
+      if(!proposed.length)return;
+      const kept=v(key,[]).filter(id=>id!=='none'&&!(id.startsWith('dd_')&&proposed.some(x=>x.startsWith('dd_'))));
+      state.values[key]=[...new Set([...kept,...proposed])];
+      app.querySelectorAll(`input[data-key="${key}"]`).forEach(f=>f.checked=v(key).includes(f.value));
+      saveState();refreshSuggestions();
+    }
     if(action==='zoom')button.classList.toggle('large');
     if(action==='toggle-sign'){
       const input=document.getElementById(button.dataset.field);

@@ -40,3 +40,27 @@ html,body{background:white;padding:0!important;font-size:10pt}.app{width:100%;ma
   .abstract-sheet .result-row{padding:.8mm 0}
   .abstract-sheet .dossier-note{font-size:7.5pt;margin:1mm 0}
   .clinical-cross-table caption{break-after:avoid}
+
+.abstract-sheet .patient-line{flex-direction:row;align-items:baseline;justify-content:space-between;gap:3mm}
+.abstract-sheet .diagnosis-summary{grid-template-columns:repeat(3,minmax(0,1fr));padding:2mm 0;gap:4mm}
+.abstract-sheet .diagnosis-summary h4{margin-top:0}
+.abstract-sheet .dossier-scores{grid-template-columns:repeat(3,minmax(0,1fr));margin:4mm 0}
+.abstract-sheet .dossier-scores>div{padding:3mm;border-bottom:0}
+.abstract-sheet .dossier-scores span,.abstract-sheet .dossier-scores small{font-size:8pt}
+.abstract-sheet .dossier-scores strong{font-size:17pt;margin:1.5mm 0}
+.abstract-sheet .dossier-scores .segmented-score{margin:1.5mm 0}
+.profile-row{grid-template-columns:30% 1fr 15% 21%;gap:3mm;padding:1.55mm 0;font-size:9pt;line-height:1.25}
+.profile-row>div{grid-row:auto}.profile-row>span:last-child{text-align:left}
+.meter{height:2.1mm}.meter,.meter i,.flow-legend,.flow-image{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.abstract-details .dossier-drawing{height:41mm}
+.abstract-sheet .abstract-details .result-row{padding:1.25mm 0}
+.abstract-sheet .abstract-details{gap:9mm;margin-top:1mm}
+.abstract-sheet .abstract-details .dossier-note{margin-top:0}
+.dossier-profile .radar{height:52mm}
+.trace-page{display:block;min-height:0;break-before:page;break-after:auto;break-inside:auto;margin:0}
+.trace-page .dossier-header{padding-bottom:2mm}.trace-page .dossier-header h2{font-size:15pt}
+.trace-page .patient-line{padding:2mm 0;flex-direction:row;justify-content:space-between;gap:3mm}
+.trace-page .flow-legend,.trace-page p{font-size:8pt;margin:1mm 0;line-height:1.35}
+.trace-print{break-inside:avoid}.trace-print h3{margin:2mm 0 0;font-size:10pt}
+.trace-print .flow-image{width:128mm;margin:0 auto}
+
