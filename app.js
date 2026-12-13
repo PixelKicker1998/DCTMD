@@ -2,8 +2,6 @@
   'use strict';
 
   const STORAGE_KEY = 'dctmd-digital-v1';
-  const emptyState = { values: {}, drawing: '', page: 0, patientComplete: false, providerUnlocked: false, updated: null };
-  let state = loadState();
   const app = document.querySelector('#app');
   const backBtn = document.querySelector('#backBtn');
   const nextBtn = document.querySelector('#nextBtn');
@@ -13,7 +11,6 @@
   let pendingAction = 'provider';
   let importAuthorized = false;
   let drawerTimer;
-  let patientNavigationOpen=false;
   const caseMenu=document.querySelector('#caseMenu');
   const BRAND_KEY='dctmd-branding-v1';
   let branding;
@@ -24,32 +21,9 @@
   drawer.addEventListener('cancel',e=>{e.preventDefault();closeDrawer();});
   drawer.addEventListener('click',e=>{if(e.target===drawer){const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDrawer();}});
 
-  const patientPages = [
-    { title: 'Willkommen', kicker: 'Patientenangaben', intro: 'Bitte beantworten Sie die folgenden Fragen möglichst vollständig. Ihre Eingaben werden während der Bearbeitung nur lokal auf diesem Gerät gespeichert.', render: renderStart },
-    { title: 'Schmerz & Beeinträchtigung', kicker: 'GCPS v2', intro: 'Die folgenden Angaben beziehen sich auf Gesichtsschmerzen in den genannten Zeiträumen.', render: renderGcps },
-    { title: 'Bisherige Behandlung', kicker: 'Anamnese', intro: 'Diese Angaben helfen uns, Ihre bisherige Versorgung einzuordnen.', render: renderHistory },
-    { title: 'Wohlbefinden', kicker: 'PHQ-4', intro: 'Wie oft fühlten Sie sich im Verlauf der letzten zwei Wochen durch die folgenden Beschwerden beeinträchtigt?', render: renderPhq },
-    { title: 'Wo fühlen Sie Schmerzen?', kicker: 'Schmerzzeichnung', intro: 'Markieren Sie alle Stellen mit Schmerzen direkt in der Abbildung. Zeichnen funktioniert mit Finger, Apple Pencil oder Maus.', render: renderDrawing },
-    { title: 'Schmerzen im Kieferbereich', kicker: 'DC/TMD Beschwerden', intro: 'Kiefer, Schläfe sowie der Bereich im oder vor dem Ohr sind gemeint.', render: renderSymptomsPain },
-    { title: 'Gelenkgeräusche', kicker: 'DC/TMD Beschwerden', intro: 'Bitte beziehen Sie Ihre Antwort auf die letzten 30 Tage.', render: renderSymptomsNoise },
-    { title: 'Kieferklemme & Kiefersperre', kicker: 'DC/TMD Beschwerden', intro: 'Bitte beantworten Sie die Fragen zu Blockierungen beim Öffnen und Schließen.', render: renderSymptomsLock },
-    { title: 'Patiententeil abgeschlossen', kicker: 'Übergabe', intro: 'Vielen Dank. Bitte übergeben Sie das Gerät jetzt an das Praxisteam.', render: renderPatientDone }
-  ];
-
-  const providerPages = [
-    { title: 'Untersuchungsdaten', kicker: 'Behandler · 1/4', intro: 'Patientenangaben prüfen und klinische Basisbefunde dokumentieren.', render: renderExamBasics },
-    { title: 'Bewegungsuntersuchung', kicker: 'Behandler · 2/4', intro: 'Öffnung, Exkursionen und dabei ausgelöste Beschwerden erfassen.', render: renderMovement },
-    { title: 'Geräusche & Palpation', kicker: 'Behandler · 3/4', intro: 'Seitengleich aufgebaut für eine zügige Assistenzdokumentation.', render: renderPalpation },
-    { title: 'Diagnosen Achse I', kicker: 'Behandler · 4/4', intro: 'Klinische Verdachtsdiagnosen und Funktionsstörungen auswählen.', render: renderDiagnoses },
-    { title: 'Auswertung', kicker: 'Automatischer Report', intro: 'Scores, Profil und klinische Angaben in einer kompakten Übersicht.', render: renderReport }
-  ];
-  const pages = [...patientPages, ...providerPages];
-  const providerStart = patientPages.length;
-
   function v(key, fallback = '') { return state.values[key] ?? fallback; }
   function esc(value) { return String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
   function attr(key, value) { return v(key) === String(value) ? ' checked' : ''; }
-  function selected(key, value) { return v(key) === String(value) ? ' selected' : ''; }
   function yesNo(key, labels = ['Nein','Ja']) { return choices(key, labels.map((x,i) => [String(i),x])); }
   function choices(key, options, extraClass = '') {
     return `<div class="choice-grid ${extraClass}">${options.map(([value,label]) => `<div class="choice"><input type="radio" id="${key}-${value}" name="${key}" value="${value}" data-key="${key}"${attr(key,value)}><label for="${key}-${value}">${label}</label></div>`).join('')}</div>`;
@@ -69,17 +43,143 @@
     const input=`<input id="${key}" type="${numeric?'text':type}" ${type==='date'?'':`inputmode="${mode}"`} ${extra} autocomplete="off" data-key="${key}" value="${esc(v(key))}" ${attrs.replace(/inputmode="[^"]*"/g,'')}>`;
     return `<div class="field"><label for="${key}">${label}</label>${signed?`<div class="numeric-entry">${input}<button type="button" class="sign-toggle" data-action="toggle-sign" data-field="${key}" aria-label="Vorzeichen für ${esc(label)} wechseln">±</button></div>`:input}</div>`;
   }
-  function pageShell(page, body) { return `<section class="page ${state.page>=providerStart?'clinical-page':''}"><div class="page-head"><div class="page-context">${state.page>=providerStart?'Klinische Dokumentation':'Patientenfragebogen'}<span>DC/TMD · Achse I & II</span></div><h1>${state.page===0?'Ihre Angaben zur Untersuchung':page.title}</h1><p class="page-intro">${page.intro}</p></div>${providerHeader()}<div class="form-content">${body}</div></section>`; }
-  function providerHeader() {
-    if (state.page < providerStart) return '';
-    const active = state.page - providerStart;
-    return `<div class="provider-banner"><div class="provider-badge">✦</div><div><strong>Behandlerbereich entsperrt</strong><span>Klinische Dokumentation · Änderungen werden lokal gespeichert</span></div></div><div class="tabs">${providerPages.map((p,i)=>`<button type="button" class="tab ${active===i?'active':''}" data-goto="${providerStart+i}">${i===providerPages.length-1?'Report':`${i+1}. ${p.title}`}</button>`).join('')}</div>`;
-  }
 
-  function renderStart() {
-    return `<div class="card notice"><h2>Hinweis</h2><p>Wenn Sie im vergangenen Monat keine Schmerzen im Gesicht, Kiefer, vor oder im Ohr hatten, beantworten Sie bitte dennoch die Basisfragen. Nicht relevante Folgefragen werden automatisch ausgeblendet.</p></div>
-      <div class="card"><h2>Persönliche Angaben</h2><div class="grid-2">${textField('surname','Name')}${textField('firstname','Vorname')}${textField('birthdate','Geburtsdatum','date')}${textField('date','Datum','date')}</div></div>
-      <div class="card"><div class="question"><p class="question-title"><span class="q-number">1.</span>Hatten Sie im vergangenen Monat Schmerzen im Gesicht, im Kiefer, vor dem oder im Ohr?</p>${yesNo('screenPain')}</div></div>`;
+  const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const fresh=()=>({version:2,values:{date:today(),protocol:'both'},drawing:'',stage:'intake',page:0});
+  let state=fresh(), unlocked=false;
+  const protocols={both:'Beide Bögen',screen:'CMD-Screening',full:'DC/TMD mit Achse II'};
+  const card=(body,title='')=>`<div class="card">${title?`<h2>${title}</h2>`:''}${body}</div>`;
+  const grid=(...children)=>`<div class="grid-2">${children.join('')}</div>`;
+  const options=(labels,start=0)=>labels.map((label,i)=>[String(start+i),label]);
+  const question=(label,body)=>`<div class="question" role="group" aria-label="${esc(label)}"><p class="question-title">${esc(label)}</p>${body}</div>`;
+  const yn=(key,label)=>question(label,yesNo(key));
+  const select=(key,label,labels)=>question(label,choices(key,options(labels)));
+  const count=(key,label,max='',min=0)=>textField(key,label,'number',`min="${min}" ${max!==''?`max="${max}"`:''}`);
+  const mm=(key,label)=>textField(key,label+' (mm)','number','inputmode="decimal"'+(['overjet','overbite','protrusion'].includes(key)?'':' min="0"'));
+  const page=(title,intro,render,kicker='')=>({title,intro,render,kicker});
+  const matches=(key,values)=>values.split('|').some(x=>Array.isArray(v(key))?v(key).includes(x):v(key)===x);
+  function when(key,body,values='1'){
+    return `<div data-when="${key}" data-values="${values}" class="conditional ${matches(key,values)?'':'hidden'}">${body}</div>`;
+  }
+  function intake(){
+    const notice=state.started?card('<p>Änderungen behalten die bisherigen Antworten und Befunde. Für eine andere Person bitte im Fallmanagement einen neuen Fall beginnen.</p>','Laufender Fall'):'';
+    return notice+card(grid(textField('surname','Nachname','text','required maxlength="100"'),textField('firstname','Vorname','text','required maxlength="100"'),
+      textField('birthdate','Geburtsdatum','date',`required max="${today()}"`),textField('date','Datum der Aufnahme','date','required'),
+      textField('birthplace','Geburtsort (optional)'),question('Geschlecht (optional)',choices('sex',[['m','Männlich'],['w','Weiblich'],['d','Divers']]))))+
+      card(choices('protocol',Object.entries(protocols))+'<p class="subtle">Bei beiden Bögen werden gemeinsame Fragen nur einmal gestellt. Das Screening allein endet bei verneinter Einstiegsfrage.</p>','Fragebogen auswählen');
+  }
+  const person=()=>esc([v('firstname'),v('surname')].join(' '));
+  const dateDE=key=>esc(v(key).split('-').reverse().join('.'));
+  function handover(){
+    return card(`<h2>${person()}</h2><p>Geboren am ${dateDE('birthdate')} · Aufnahme am ${dateDE('date')}</p><p>${protocols[v('protocol')]}</p>`)+
+      card(`<p>Mit „An Patient übergeben“ wird der Praxisbereich gesperrt. Geben Sie das Gerät erst danach weiter.</p>`,'Gerät übergeben');
+  }
+  const activityLabels=[
+    'Kauen harter oder zäher Nahrung',
+    'Öffnen des Mundes oder Bewegung des Kiefers nach vorn oder zur Seite',
+    'Zähne aufeinanderhalten, Pressen, Knirschen oder Kaugummikauen',
+    'Andere Aktivitäten wie Reden, Küssen oder Gähnen'
+  ];
+  const activities=(prefix,title)=>card(activityLabels.map((s,i)=>yn(prefix+'abcd'[i],s)).join(''),title);
+  function screener(){
+    return card(select('cmdA','A. Wie lange hat der Schmerz im Kiefer oder in den Schläfen innerhalb der letzten 30 Tage gedauert?',
+      ['Kein Schmerz','Von sehr kurz bis länger als eine Woche, aber er hört auf','Anhaltend'])+
+      yn('cmdB','B. Haben Sie innerhalb der letzten 30 Tage Schmerz oder Verspannung im Kiefer beim Erwachen verspürt?'))+
+      activities('cmdC','C. Haben diese Aktivitäten innerhalb der letzten 30 Tage den Schmerz im Kiefer oder in den Schläfen beeinflusst?');
+  }
+  function general(){
+    const health=['Ausgezeichnet','Sehr gut','Gut','Mäßig','Schlecht'];
+    return card(count('education','1. Ausbildungsdauer in Jahren (Schule, Berufsausbildung und Studium, 4–20)',20,4)+
+      select('marital','2. Welchen Familienstand haben Sie?',['Verheiratet, zusammenlebend','Verheiratet, getrennt lebend','Verwitwet','Geschieden','Nicht verheiratet, mit Partner zusammenlebend','Nicht verheiratet, alleinlebend'])+
+      select('job','3. Wie ist Ihre jetzige Beschäftigungsart am besten zu beschreiben?',['Außer Haus, Vollzeit','Außer Haus, Teilzeit','Hausfrau / Hausmann','Berentet','Nicht beschäftigt','Anderes'])+
+      when('job',textField('jobOther','Andere Beschäftigung'),'5')+
+      select('health','4. Wie würden Sie Ihren allgemeinen Gesundheitszustand einschätzen?',health)+
+      select('oralHealth','5. Wie würden Sie Ihren Mundgesundheitszustand einschätzen?',health)+
+      select('care','6. Sind Sie aufgrund von Gesichtsschmerzen zu einem Arzt, Zahnarzt oder zu Angehörigen anderer Heilberufe gegangen?',['Nein','Ja, innerhalb der letzten 6 Monate','Ja, vor mehr als 6 Monaten']));
+  }
+  function generalMore(){
+    return card(yn('night','7. Wurde Ihnen gesagt oder haben Sie selbst bemerkt, dass Sie im Schlaf mit den Zähnen pressen oder knirschen?')+
+      when('night',textField('nightSource','Im Schlaf · Gesagt hat es mir (falls zutreffend)'))+
+      yn('day','8. Haben Sie selbst gemerkt oder wurde Ihnen gesagt, dass Sie bei Stress, Konzentration oder schwerem Tragen die Kiefer aufeinanderpressen oder mit den Zähnen knirschen?')+
+      when('day',textField('daySource','Tagsüber · Gesagt hat es mir (falls zutreffend)'))+
+      yn('fatigue','9. Spüren Sie Müdigkeit oder Steifheit im Kieferbereich oder Kopfschmerzen an den Schläfen beim Bewegen des Unterkiefers oder beim morgendlichen Erwachen?')+
+      yn('tinnitus','10. Haben Sie Ohrgeräusche oder Ohrklingen?')+
+      yn('bite','11. Fühlt sich der Zusammenbiss Ihrer Zähne ungewöhnlich oder unbequem an?'));
+  }
+  function historyMore(){
+    return card(yn('rheum','12. Haben Sie rheumatoide Arthritis, Lupus erythematodes oder eine andere rheumatische Gelenkerkrankung des Körpers?')+
+      yn('familyRheum','13. Hat jemand in Ihrer Familie eine dieser Erkrankungen?')+
+      yn('swollen','14. Hatten oder haben Sie geschwollene oder schmerzhafte Gelenke (Kiefergelenk ausgenommen)?')+
+      when('swollen',yn('chronic','15. Ist das ein anhaltender, chronischer Schmerz, den Sie schon länger als ein Jahr haben?'))+
+      yn('injury','16. Hatten Sie in letzter Zeit eine Verletzung, einen Unfall oder eine Operation im Bereich des Kiefers oder Gesichts?')+
+      when('injury',yn('priorPain','17. Hatten Sie Ihren Gesichtsschmerz schon vor diesem Ereignis?'))+
+      yn('head6','18. Hatten Sie in den vergangenen 6 Monaten Probleme mit Kopfschmerzen (Migräne ausgeschlossen)?')+
+      yn('migraine','19. Hatten Sie in den vergangenen 6 Monaten Probleme mit Migräne?')+
+      yn('sleepPain','20. Wird Ihr Schlaf durch Ihre Gesichtsschmerzen verkürzt oder unterbrochen?')+
+      yn('sleep','21. Leiden Sie unter Schlafstörungen (z. B. Schnarchen oder Atemaussetzer)?'));
+  }
+  function onset(prefix,label){
+    return question(label,grid(count(prefix+'y',label.slice(0,2)+' Jahre'),count(prefix+'m',label.slice(0,2)+' Monate',11)));
+  }
+  function symptoms(){
+    return card(yn('sf1','1. Hatten Sie jemals auf einer oder beiden Seiten Schmerzen im Kiefer, im Schläfenbereich, im Ohr oder vor dem Ohr?')+
+      when('sf1',onset('sf2','2. Vor wie vielen Jahren oder Monaten hat dieser Schmerz erstmals begonnen?')+
+      question('3. Welche Antwort beschreibt diese Schmerzen in den letzten 30 Tagen am besten?',choices('sf3',[['none','Keine Schmerzen'],['intermittent','Schmerzen kommen und gehen'],['constant','Schmerzen sind immer vorhanden']]))))+
+      when('sf1',when('sf3',activities('sf4','4. Haben diese Aktivitäten in den letzten 30 Tagen den Schmerz auf einer oder beiden Seiten verbessert oder verschlechtert?'),'intermittent|constant'))+
+      card(yn('sq5','5. Hatten Sie in den letzten 30 Tagen Kopfschmerzen im Schläfenbereich?')+
+      when('sq5',onset('sq6','6. Vor wie vielen Jahren oder Monaten trat Ihr Schläfenkopfschmerz erstmals auf?')))+
+      when('sq5',activities('sq7','7. Haben diese Aktivitäten in den letzten 30 Tagen einen Schläfenkopfschmerz auf einer oder beiden Seiten verbessert oder verschlechtert?'));
+  }
+  function locking(){
+    return card(yn('sq8','8. Hatten Sie in den letzten 30 Tagen Gelenkgeräusche, wenn Sie Ihren Kiefer bewegt oder benutzt haben?')+
+      yn('sq9','9. War Ihre Mundöffnung jemals, auch nur für einen Moment, blockiert, sodass sich der Mund nicht vollständig öffnen ließ?')+
+      when('sq9',yn('sq10','10. War die Blockade so stark, dass sie Ihre Mundöffnung einschränkte und Ihre Fähigkeit zu essen beeinträchtigte?')+
+      yn('sq11','11. Hatten Sie in den letzten 30 Tagen eine Kieferklemme, sodass Sie den Mund kurzzeitig nicht vollständig öffnen konnten, die sich anschließend wieder vollständig löste?')+
+      when('sq11',yn('sq12','12. Ist Ihr Kiefer gegenwärtig blockiert oder eingeschränkt, sodass Sie den Mund nicht vollständig öffnen können?')))+
+      yn('sq13','13. Ist Ihr Kiefer in den letzten 30 Tagen bei weiter Mundöffnung auch nur kurz hängen geblieben, sodass Sie den Mund nicht mehr schließen konnten?')+
+      when('sq13',yn('sq14','14. Mussten Sie dann etwas unternehmen, um ihn schließen zu können, z. B. entspannen, bewegen, drücken oder umlenken?')));
+  }
+  function renderHistory(){
+    return card(question('9. Bei welchen Fachärzten waren Sie in den letzten 6 Monaten?',checks('specialists',[['hno','Hals-Nasen-Ohrenarzt'],['neuro','Neurologie'],['ortho','Orthopädie'],['other','Sonstige']]))+
+      when('specialists',textField('specialistsOther','Sonstige Fachrichtung'),'other')+
+      textField('priorDoctors','10. Bei welchen Fachärzten waren Sie zuvor wegen Ihrer Gesichtsschmerzen?')+
+      question('11. Welche Therapien wurden wegen Ihrer Beschwerden bereits durchgeführt?',checks('therapies',[['splint','Schienentherapie'],['physio','Krankengymnastik / manuelle Therapie'],['meds','Medikamente'],['other','Sonstige']]))+
+      when('therapies',count('splintCount','Anzahl bisher getragener Schienen')+yn('splintNow','Tragen Sie derzeit eine Schiene?')+
+      when('splintNow',grid(count('splintDuration','Aktuelle Schiene seit'),select('splintUnit','Zeiteinheit',['Monaten','Jahren']))),'splint')+
+      when('therapies',grid(textField('medsRegular','Regelmäßige Medikamente'),textField('medsPrn','Medikamente bei Bedarf')),'meds')+
+      when('therapies',textField('therapyOther','Sonstige Therapien'),'other')+
+      select('dentistCount','12. Bei wie vielen Zahnärzten waren Sie zuvor wegen dieser Beschwerden?',['Noch bei keinem','Bei einem','Bei zwei','Bei drei','Bei mehr als drei']));
+  }
+  function instrumentForm(form){
+    const rows=form.items.map((label,i)=>{
+      const n=i+1,key=form.key+n,heading=form.headings?.[n];
+      const answers=form.night&&n<3?form.night:form.answers;
+      const choicesHtml=answers?choices(key,answers.map((answer,j)=>[String(form.reverse?4-j:j+(form.start||0)),answer]),'frequency'):
+        scale(key,'Keine Einschränkung','Starke Einschränkung')+`<button type="button" class="erase" data-clear="${key}">Angabe löschen</button>`;
+      return (heading?`<h2>${heading}</h2>`:'')+question(n+'. '+label,choicesHtml);
+    }).join('');
+    return card(rows+(form.key==='mood'?select('moodDifficulty','Falls Probleme vorliegen, wie sehr erschwerten diese Ihre Arbeit, den Haushalt oder den Umgang mit anderen Menschen?',['Überhaupt nicht','Etwas','Relativ stark','Sehr stark']):''));
+  }
+  const brief={key:'phq',items:[...instruments[0].items.slice(0,2),...instruments[1].items.slice(0,2)],answers:frequency};
+  const entry=page('Ihre Beschwerden','Bitte beantworten Sie die folgende Frage. Ihre Angaben bleiben auf diesem Gerät.',()=>card(yn('screenPain','Hatten Sie im vergangenen Monat Schmerzen im Gesicht, im Kiefer, vor dem oder im Ohr?')),'CMD-Screening');
+  const shortPages=[page('Schmerzen im Kiefer','Bitte denken Sie an die letzten 30 Tage.',screener,'CMD-Screening'),
+    page('Bisherige Behandlung','Mehrere Antworten sind möglich.',renderHistory,'CMD-Screening'),
+    page('Wohlbefinden',twoWeeks,()=>instrumentForm(brief),'PHQ-4')];
+  const fullPages=[
+    page('Allgemeine Angaben','Bitte wählen Sie jeweils die passende Antwort.',general),
+    page('Kiefer und Zähne','Es geht um Ihre eigenen Beobachtungen und die anderer Personen.',generalMore),
+    page('Gelenke, Kopf und Schlaf','Bitte beachten Sie die Zeiträume in den einzelnen Fragen.',historyMore),
+    page('Schmerz und Kopfschmerz','Bitte berücksichtigen Sie beide Seiten.',symptoms,'DC/TMD · SF 1–7'),
+    page('Geräusche und Blockaden','Bitte unterscheiden Sie Schwierigkeiten beim Öffnen und beim Schließen.',locking,'DC/TMD · SF 8–14'),
+    ...instruments.map(form=>page(form.title,form.intro,()=>instrumentForm(form),form.name))];
+  const commonPages=[
+    page('Schmerz und Alltag','Bitte bewerten Sie Ihre Gesichtsschmerzen und deren Auswirkungen.',renderGcps,'GCPS v2'),
+    page('Wo fühlen Sie Schmerzen?','Markieren Sie alle Stellen, an denen Sie in den letzten 30 Tagen Schmerzen hatten. Sie können mit dem Finger, einem Stift oder der Maus zeichnen.',renderDrawing,'Schmerzzeichnung')];
+  function patientPages(){
+    const screen=v('protocol')!=='full',full=v('protocol')!=='screen',active=screen&&v('screenPain')==='1';
+    return [...(screen?[entry]:[]),...(active?[shortPages[0]]:[]),...(full?fullPages:[]),
+      ...(full||active?[commonPages[0]]:[]),...(active?[shortPages[1]]:[]),
+      ...(active&&!full?[shortPages[2]]:[]),...(full||active?[commonPages[1]]:[])];
   }
   function renderGcps() {
     const qs = [
@@ -90,100 +190,118 @@
       ['gcpsSocial','7. Wie stark waren Erholung, gesellschaftliche oder familiäre Aktivitäten eingeschränkt?','keine Einschränkung','keine Tätigkeit möglich'],
       ['gcpsWork','8. Wie stark war Ihre Fähigkeit zu arbeiten, einschließlich Hausarbeit, eingeschränkt?','keine Einschränkung','keine Tätigkeit möglich']
     ];
-    return `<div class="card"><div class="grid-2">${textField('gcpsDays6m','1. Tage mit Gesichtsschmerz in den letzten 6 Monaten','number','min="0" max="184" inputmode="numeric"')}${textField('gcpsDisabilityDays','5. Tage ohne gewohnte Aktivitäten in den letzten 30 Tagen','number','min="0" max="30" inputmode="numeric"')}</div></div><div class="card">${qs.map(q=>`<div class="question"><p class="question-title">${q[1]}</p>${scale(q[0],q[2],q[3])}</div>`).join('')}</div>`;
-  }
-  function renderHistory() {
-    return `<div class="card"><div class="question"><p class="question-title">9. Bei welchen Fachärzten waren Sie in den letzten sechs Monaten?</p>${checks('specialists',[['hno','Hals-Nasen-Ohrenarzt'],['neuro','Neurologie'],['ortho','Orthopädie'],['other','Sonstige']])}${textField('specialistsOther','Sonstige Fachrichtung')}</div>
-      <div class="question"><p class="question-title">10. Bei welchen Fachärzten waren Sie wegen Ihrer Gesichtsschmerzen, bevor Sie zu uns kamen?</p><div class="field"><textarea data-key="priorDoctors" inputmode="text" autocomplete="off">${esc(v('priorDoctors'))}</textarea></div></div>
-      <div class="question"><p class="question-title">11. Welche Therapien wurden bereits durchgeführt?</p>${checks('therapies',[['splint','Schienentherapie'],['physio','Physiotherapie / manuelle Therapie'],['meds','Medikamentöse Therapie'],['other','Sonstige']])}<div class="grid-2">${textField('splintCount','Anzahl bisheriger Schienen','number','min="0" inputmode="numeric"')}${textField('splintDuration','Aktuelle Schiene seit (Monate) einschließlich 0','number','min="0" inputmode="numeric"')}${textField('medsRegular','Regelmäßige Medikamente')}${textField('medsPrn','Medikamente bei Bedarf')}</div>${textField('therapyOther','Sonstige Therapie')}</div>
-      <div class="question"><p class="question-title">12. Bei wie vielen Zahnärzten waren Sie wegen dieser Beschwerden?</p>${choices('dentistCount',[['0','Noch bei keinem'],['1','Bei einem'],['2','Bei zwei'],['3','Bei drei'],['4','Bei mehr als drei']])}</div></div>`;
-  }
-  function renderPhq() {
-    const rows = [['phq1','Wenig Interesse oder Freude an Ihren Tätigkeiten'],['phq2','Niedergeschlagenheit, Schwermut oder Hoffnungslosigkeit'],['phq3','Nervosität, Ängstlichkeit oder Anspannung'],['phq4','Nicht in der Lage sein, Sorgen zu stoppen oder zu kontrollieren']];
-    const opts = [['0','Überhaupt nicht'],['1','An einzelnen Tagen'],['2','An mehr als der Hälfte der Tage'],['3','Beinahe jeden Tag']];
-    return `<div class="card">${rows.map((r,i)=>`<div class="question"><p class="question-title"><span class="q-number">${i+1}.</span>${r[1]}</p>${choices(r[0],opts)}</div>`).join('')}</div><div class="card"><div class="question"><p class="question-title">Wie sehr haben diese Probleme Arbeit, Haushalt oder den Umgang mit anderen Menschen erschwert?</p>${choices('phqDifficulty',[['0','Überhaupt nicht'],['1','Etwas'],['2','Relativ stark'],['3','Sehr stark']])}</div><div class="question"><p class="question-title">Möchten Sie hierfür Hilfe in Anspruch nehmen?</p>${yesNo('phqHelp')}</div></div>`;
+    const scales=items=>items.map(([key,label,low,high])=>question(label,scale(key,low,high))).join('');
+    return card(count('gcpsDays6m','1. Tage mit Gesichtsschmerz in den letzten 6 Monaten',184)+scales(qs.slice(0,3)))+
+      card(count('gcpsDisabilityDays','5. An wie vielen Tagen haben Ihre Gesichtsschmerzen Sie in den letzten 30 Tagen von üblichen Aktivitäten wie Arbeit, Schule oder Hausarbeit abgehalten?',30)+scales(qs.slice(3)),'Beeinträchtigung in den letzten 30 Tagen');
   }
   function renderDrawing() {
     return `<div class="card"><div class="canvas-tools"><button type="button" class="tool-button active" data-draw-tool="pen"><span class="color-dot"></span>Zeichnen</button><button type="button" class="tool-button" data-draw-tool="eraser">Radieren</button><button type="button" class="tool-button" data-action="undo-drawing">Rückgängig</button><button type="button" class="tool-button" data-action="clear-drawing">Alles löschen</button></div><p class="subtle">Punkte markieren lokale Schmerzen. Linien oder Pfeile können Ausstrahlungen zeigen.</p><div id="painCanvasWrap" class="pain-canvas-wrap"><img id="painMap" src="assets/schmerzzeichnung.jpg" alt="Körper-, Mund- und Gesichtsabbildung zur Schmerzmarkierung"><canvas id="painCanvas" aria-label="Zeichenfläche für Schmerzlokalisation"></canvas></div></div>`;
   }
-  function renderSymptomsPain() {
-    const pain = v('sf1') === '1';
-    const active = v('sf3') && v('sf3') !== 'none';
-    return `<div class="card"><div class="question"><p class="question-title">1. Haben Sie jemals Schmerzen im Kiefer, in der Schläfe beziehungsweise im oder vor dem Ohr rechts oder links verspürt?</p>${yesNo('sf1')}</div>
-      <div class="conditional ${pain?'':'hidden'}"><div class="question"><p class="question-title">2. Vor wie vielen Jahren oder Monaten traten die Schmerzen erstmals auf?</p><div class="grid-2">${textField('sf2y','Jahre','number','min="0" inputmode="numeric"')}${textField('sf2m','Monate','number','min="0" max="11" inputmode="numeric"')}</div></div>
-      <div class="question"><p class="question-title">3. Welche Aussage beschreibt Ihre Schmerzen innerhalb der letzten 30 Tage am besten?</p>${choices('sf3',[['none','Kein Schmerz'],['intermittent','Der Schmerz kommt und geht'],['constant','Der Schmerz ist immer da']])}</div>
-      <div class="question conditional ${active?'':'hidden'}"><p class="question-title">4. Haben diese Aktivitäten den Schmerz in den letzten 30 Tagen beeinflusst?</p>${yesNo('sf4a',['Nein · harte/zähe Nahrung','Ja · harte/zähe Nahrung'])}${yesNo('sf4b',['Nein · Kiefer bewegen','Ja · Kiefer bewegen'])}${yesNo('sf4c',['Nein · Pressen/Knirschen/Kaugummi','Ja · Pressen/Knirschen/Kaugummi'])}${yesNo('sf4d',['Nein · Sprechen/Küssen/Gähnen','Ja · Sprechen/Küssen/Gähnen'])}</div></div></div>`;
-  }
-  function renderSymptomsNoise() {
-    return `<div class="card"><div class="question"><p class="question-title">5. Hatten Sie innerhalb der letzten 30 Tage Gelenkgeräusche, wenn Sie Ihren Kiefer bewegten?</p>${yesNo('sf5')}</div><div class="question conditional ${v('sf5')==='1'?'':'hidden'}"><p class="question-title">Auf welcher Seite haben Sie das Geräusch wahrgenommen?</p>${checks('sf5side',[['r','Rechts'],['l','Links']])}</div></div>`;
-  }
-  function renderSymptomsLock() {
-    const locked = v('sf6') === '1'; const open = v('sf8') === '1';
-    return `<div class="card"><h2>Kieferklemme</h2><div class="question"><p class="question-title">6. Hat Ihr Kiefer beim Öffnen des Mundes jemals geklemmt oder sich verhakt, sodass Sie den Kiefer nicht vollständig öffnen konnten?</p>${yesNo('sf6')}</div><div class="question conditional ${locked?'':'hidden'}"><p class="question-title">7. War die Kieferklemme so stark, dass Mundöffnung und Essen eingeschränkt waren?</p>${yesNo('sf7')}</div></div>
-      <div class="card"><h2>Kiefersperre</h2><div class="question"><p class="question-title">8. Hat sich der Kiefer bei weit geöffnetem Mund jemals ausgehakt, sodass Sie ihn nicht mehr schließen konnten?</p>${yesNo('sf8')}</div><div class="question conditional ${open?'':'hidden'}"><p class="question-title">9. Ist dies innerhalb der letzten 30 Tage aufgetreten?</p>${yesNo('sf9')}</div></div>`;
-  }
-  function renderPatientDone() {
-    const name = [v('firstname'),v('surname')].filter(Boolean).join(' ');
-    return `<div class="card report-hero"><p class="eyebrow" style="color:#aee4df">Erfassung gespeichert</p><h2>${name ? `Vielen Dank, ${esc(name)}.` : 'Vielen Dank.'}</h2><p class="page-intro">Der Patiententeil ist vollständig übergeben. Mit „Behandlerbereich öffnen“ erscheint die geschützte klinische Dokumentation.</p><div class="report-actions"><button type="button" class="button light" data-action="unlock">Behandlerbereich öffnen</button></div></div><div class="card warning"><h2>Für das Praxisteam</h2><p>Der folgende Bereich ist mit dem Praxiskode geschützt. Bitte lassen Sie Patientinnen und Patienten nicht unbeaufsichtigt im Behandlerbereich.</p></div>`;
-  }
-
+  const diagnosisLabels = {headache:'CMD-assoziierter Kopfschmerz',none:'Keine',myalgia:'Myalgie',local_myalgia:'Lokalisierte Myalgie',myofascial:'Myofaszialer Schmerz',myofascial_referred:'Myofaszialer Schmerz mit Übertragung',arthralgia_r:'Arthralgie rechts',arthralgia_l:'Arthralgie links',dd_reduction:'V. a. Diskusverlagerung mit Reposition',dd_reduction_lock:'V. a. Diskusverlagerung mit Reposition und intermittierender Klemme',dd_no_reduction_limited:'V. a. Diskusverlagerung ohne Reposition mit Öffnungseinschränkung',dd_no_reduction:'V. a. Diskusverlagerung ohne Reposition ohne Öffnungseinschränkung',degenerative:'V. a. degenerative Gelenkerkrankung',subluxation:'Subluxation'};
   function renderExamBasics() {
     const painOpts = [['none','Keine'],['temporalis','Temporalis'],['masseter','Masseter'],['joint','Kiefergelenk'],['other_muscle','Andere Kaumuskeln'],['non_mastic','Nicht-mastikatorische Strukturen']];
-    return `<div class="card"><div class="grid-2">${textField('examiner','Untersucher/in')}${textField('examDate','Untersuchungsdatum','date')}</div><h2>1a. Schmerzlokalisation (letzte 30 Tage)</h2><div class="grid-2"><div><h3>Rechts</h3>${checks('examPainR',painOpts)}</div><div><h3>Links</h3>${checks('examPainL',painOpts)}</div></div><h2 style="margin-top:24px">1b. Kopfschmerzlokalisation</h2><div class="grid-2"><div><h3>Rechts</h3>${checks('headacheR',[['none','Keine'],['temporal','Temporal'],['other','Andere']])}</div><div><h3>Links</h3>${checks('headacheL',[['none','Keine'],['temporal','Temporal'],['other','Andere']])}</div></div></div>
-      <div class="card"><h2>2. Schneidekantenbeziehungen</h2><div class="grid-3">${textField('overjet','Overjet (mm)','number','step="0.1" inputmode="decimal"')}${textField('overbite','Overbite (mm)','number','step="0.1" inputmode="decimal"')}${textField('midline','Mittellinienabweichung (mm)','number','step="0.1" inputmode="decimal"')}</div>${choices('midlineSide',[['r','Rechts'],['l','Links'],['none','Keine']])}</div>
-      <div class="card"><h2>3. Öffnungs- und Schließmuster</h2>${choices('openingPattern',[['straight','Gerade'],['deviation_r','Deviation rechts (korr.)'],['deviation_l','Deviation links (korr.)'],['deflection_r','Deflexion rechts'],['deflection_l','Deflexion links']])}</div>`;
+    return card(grid(textField('examiner','Untersucher/in'),textField('examDate','Untersuchungsdatum','date'))+
+      (v('sq8')==='1'?question('SF 8 · Seite der Gelenkgeräusche',checks('noiseSide',[['r','Rechts'],['l','Links'],['none','Unbekannt']])):'')+
+      sides((s,name)=>question('1a. Schmerzlokalisation '+name+' · letzte 30 Tage',checks('examPain'+s,painOpts))+
+        question('1b. Kopfschmerzlokalisation '+name+' · letzte 30 Tage',checks('headache'+s,[['none','Keine'],['temporal','Temporal'],['other','Andere']]))))+
+      card(select('reference','Referenzzahn',['FDI 11','FDI 21','Anderer'])+when('reference',textField('otherTooth','Anderer Referenzzahn'),'2')+
+        grid(mm('overjet','Overjet'),mm('overbite','Overbite'))+
+        grid(mm('midline','Mittellinienabweichung'),question('Richtung',choices('midlineSide',[['r','Rechts'],['l','Links'],['none','Keine']]))),'2. Schneidekantenbeziehungen')+
+      card(choices('openingPattern',[['straight','Gerade'],['deviation_r','Deviation rechts (korr.)'],['deviation_l','Deviation links (korr.)'],['deflection_r','Deflexion rechts'],['deflection_l','Deflexion links']]),'3. Öffnungs- und Schließmuster');
   }
-  function symptomChecks(prefix) {
-    return `<div class="exam-row heading"><span>Region</span><span>Schmerz</span><span>bekannt</span><span>Kopfschmerz</span><span></span></div>${['Temporalis','Masseter','Kiefergelenk','Andere Kaumuskeln','Nicht-mastik. Str.'].map((x,i)=>`<div class="exam-row"><span>${x}</span><input type="checkbox" data-key="${prefix}-${i}-pain"${v(`${prefix}-${i}-pain`)?' checked':''}><input type="checkbox" data-key="${prefix}-${i}-familiar"${v(`${prefix}-${i}-familiar`)?' checked':''}><input type="checkbox" data-key="${prefix}-${i}-headache"${v(`${prefix}-${i}-headache`)?' checked':''}><span></span></div>`).join('')}`;
+  const sides=fn=>fn('R','rechts')+fn('L','links');
+  const regions=['Temporalis','Masseter','Kiefergelenk','Andere Kaumuskeln','Nicht-mastikatorische Strukturen'];
+  const painColumns={pain:'Schmerz',familiar:'Bekannter Schmerz',headache:'Bekannter Kopfschmerz'};
+  function matrix(title,prefix,rows,columns,allowed=()=>true){
+    const headers=Object.entries(columns);
+    const cells=rows.map((row,i)=>`<tr><th scope="row">${row}</th>${headers.map(([code,label])=>{
+      if(!allowed(i,code))return '<td class="na">–</td>';
+      const key=`${prefix}-${i}-${code}`;
+      const aria=esc([title,row,label].join(' · '));
+      const control=code==='site'?`<input type="text" inputmode="text" autocomplete="off" data-key="${key}" value="${esc(v(key))}" aria-label="${aria}">`:
+        ['0','1'].map(val=>`<button type="button" data-key="${key}" data-finding="${val}" aria-pressed="${v(key)===val}" aria-label="${aria} · ${val==='1'?'Ja':'Nein'}">${val==='1'?'J':'N'}</button>`).join('');
+      return `<td data-label="${label}"><div>${control}</div></td>`;
+    }).join('')}</tr>`).join('');
+    return `<div class="finding-block"><h3>${title}</h3><div class="findings"><table><thead><tr><th>Befund</th>${headers.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${cells}</tbody></table></div></div>`;
   }
-  function renderMovement() {
-    return `<div class="card"><h2>4. Öffnungsbewegungen</h2><div class="grid-3">${textField('openPainFree','Schmerzfreie Öffnung (mm)','number','step="0.1" inputmode="decimal"')}${textField('openActive','Max. aktive Öffnung (mm)','number','step="0.1" inputmode="decimal"')}${textField('openPassive','Max. passive Öffnung (mm)','number','step="0.1" inputmode="decimal"')}</div><div class="grid-2"><div><p class="side-title">Rechte Seite · aktive Öffnung</p>${symptomChecks('openR')}</div><div><p class="side-title">Linke Seite · aktive Öffnung</p>${symptomChecks('openL')}</div></div><div class="question"><p class="question-title">Passive Öffnung unterbrochen?</p>${yesNo('openInterrupted')}</div></div>
-      <div class="card"><h2>5. Laterale und protrusive Bewegungen</h2><div class="grid-3">${textField('lateralR','Rechts lateral (mm)','number','step="0.1" inputmode="decimal"')}${textField('lateralL','Links lateral (mm)','number','step="0.1" inputmode="decimal"')}${textField('protrusion','Protrusion (mm)','number','step="0.1" inputmode="decimal"')}</div><p class="subtle">Ausgelöste Beschwerden</p><div class="grid-2"><div><p class="side-title">Rechte Seite</p>${symptomChecks('moveR')}</div><div><p class="side-title">Linke Seite</p>${symptomChecks('moveL')}</div></div></div>`;
+  function movement(key,title,prefix){
+    return card(mm(key,title)+sides((s,name)=>matrix(title+' · '+name,prefix+s,regions,painColumns,(i,c)=>i===0||c!=='headache')));
   }
-  function compactMatrix(title,prefix,rows) {
-    return `<h3 class="side-title">${title}</h3><div class="table-wrap"><table class="matrix"><thead><tr><th>Befund</th><th>Patient</th><th>Untersucher</th><th>Schmerz</th><th>bekannt</th><th>übertragen</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${r}</td>${['patient','examiner','pain','familiar','referred'].map(c=>`<td><input type="checkbox" data-key="${prefix}-${i}-${c}"${v(`${prefix}-${i}-${c}`)?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  function joints(){
+    return sides((s,name)=>card(
+      matrix('6. Öffnen und Schließen · '+name,'sound'+s,['Knacken','Reiben'],
+        {open:'Untersucher Öffnen',close:'Untersucher Schließen',patient:'Patient',pain:'Schmerz bei Knacken',familiar:'Bekannter Schmerz'},
+        (i,c)=>!i||['open','close'].includes(c))+
+      matrix('7. Laterale Bewegungen und Protrusion · '+name,'exc'+s,['Knacken','Reiben'],
+        {examiner:'Untersucher',patient:'Patient',pain:'Schmerz bei Knacken',familiar:'Bekannter Schmerz'},(i,c)=>!i||['examiner','patient'].includes(c))+
+      question('7. Bewegungsrichtung · '+name,checks('directions'+s,[['rl','Rechts lateral'],['ll','Links lateral'],['pr','Protrusion']]))+
+      matrix('8. Kieferklemme / -sperre · '+name,'block'+s,['Öffnungsbewegung','Weite Kieferöffnung'],
+        {lock:'Klemme / Sperre',patient:'Reposition Patient',examiner:'Reposition Untersucher'}),'Kiefergelenk '+name));
   }
-  function renderPalpation() {
-    const muscle = ['Temporalis posterior','Temporalis medial','Temporalis anterior','Masseterursprung','Masseterkörper','Masseteransatz'];
-    return `<div class="card"><h2>6–8. Kiefergelenk</h2>${compactMatrix('Rechtes Kiefergelenk','jointR',['Knacken beim Öffnen','Knacken beim Schließen','Reiben','Geräusch bei Exkursion','Kieferklemme/-sperre'])}${compactMatrix('Linkes Kiefergelenk','jointL',['Knacken beim Öffnen','Knacken beim Schließen','Reiben','Geräusch bei Exkursion','Kieferklemme/-sperre'])}</div>
-      <div class="card"><h2>9. Muskel- und Kiefergelenkschmerz bei Palpation</h2>${compactMatrix('Rechte Seite · 1 kg','palpR',muscle)}${compactMatrix('Rechtes Kiefergelenk','palpJointR',['Lateraler Pol (0,5 kg)','Um den lateralen Pol (1 kg)'])}${compactMatrix('Linke Seite · 1 kg','palpL',muscle)}${compactMatrix('Linkes Kiefergelenk','palpJointL',['Lateraler Pol (0,5 kg)','Um den lateralen Pol (1 kg)'])}</div>`;
+  function palpation(){
+    const columns={pain:'Schmerz',familiar:'Typischer Schmerz',referred:'Übertragener Schmerz'};
+    return sides((s,name)=>card(
+      matrix('9. Muskulatur · 1 kg · '+name,'palp'+s,['Temporalis posterior','Temporalis medial','Temporalis anterior','Masseterursprung','Masseterkörper','Masseteransatz'],
+        {...painColumns,spread:'Sich ausbreitender Schmerz',referred:'Übertragener Schmerz'},(i,c)=>c!=='headache'||i<3)+
+      matrix('9. Kiefergelenk · '+name,'palpJoint'+s,['Lateraler Pol (0,5 kg)','Um den lateralen Pol (1 kg)'],columns)+
+      `<details><summary>Übertragungsorte · ${name}</summary>${regions.slice(0,3).map((region,i)=>question('Übertragung aus '+region+' · '+name,checks('target'+s+i,options(regions).filter(([,label])=>label!==region)))).join('')}</details>`+
+      matrix('10. Weitere Muskeln · 0,5 kg · '+name,'extra'+s,['Retromandibulär','Submandibulär'],columns),'Palpation '+name));
   }
-  function renderDiagnoses() {
-    const d = [['none','Keine'],['myalgia','Myalgie'],['local_myalgia','Lokalisierte Myalgie'],['myofascial','Myofaszialer Schmerz'],['myofascial_referred','Myofaszialer Schmerz mit Übertragung'],['arthralgia_r','Arthralgie rechts'],['arthralgia_l','Arthralgie links']];
-    const joint = [['none','Keine'],['dd_reduction','Diskusverlagerung mit Reposition'],['dd_reduction_lock','… mit Reposition und intermittierender Klemme'],['dd_no_reduction_limited','… ohne Reposition mit Öffnungseinschränkung'],['dd_no_reduction','… ohne Reposition ohne Öffnungseinschränkung'],['degenerative','Degenerative Gelenkerkrankung'],['subluxation','(Sub-)Luxation']];
-    return `<div class="card"><h2>Schmerzbezogene Diagnosen</h2>${checks('diagnoses',d)}</div><div class="grid-2"><div class="card"><h2>Rechtes Kiefergelenk</h2>${checks('diagnosisJointR',joint)}</div><div class="card"><h2>Linkes Kiefergelenk</h2>${checks('diagnosisJointL',joint)}</div></div><div class="card warning"><h2>Klinischer Hinweis</h2><p>Die Auswahl dokumentiert den klinischen Befund. Sie ersetzt nicht die vollständige Anwendung der DC/TMD-Diagnosealgorithmen und eine fachliche Plausibilitätsprüfung.</p></div>`;
+  function tests(){
+    const rows=['Öffnen','Schließen','Protrusion','Medio. rechts','Medio. links'];
+    const columns={pain:'Schmerz',site:'Lokalisation',familiar:'Typischer Schmerz',headache:'Typischer Kopfschmerz'};
+    return card(matrix('11. Dynamische Tests (± 5 N)','dyn',rows,columns)+
+      matrix('12. Statische Tests','static',[...rows,'Kompression rechts','Kompression links','Distraktion rechts','Distraktion links'],columns));
   }
-
+  function wear(){
+    return card(`<details><summary>Graduierung nach TWES 2.0</summary>
+      <p>0 kein sichtbarer Verschleiß · 1 Verschleiß im Schmelz</p>
+      <p>Okklusal / inzisal<br>2 Dentinexposition und Verlust unter ⅓ der Kronenhöhe · 3 Verlust ab ⅓ · 4 Verlust ab ⅔</p>
+      <p>Palatinal<br>2 Dentinexposition unter 50 % der Fläche · 3 ab 50 % · 4 vollständiger Schmelzverlust oder Pulpaexposition</p></details>`+
+      ['1 okklusal','2 inzisal','2 palatinal','3 okklusal','6 okklusal','5 inzisal','4 okklusal'].map(label=>
+        select('wear'+label.split(' ').join(''),'Sextant '+label,['0','1','2','3','4'])).join('')+
+      yn('cheek','Wangenimpressionen')+yn('tongue','Zungenimpressionen'));
+  }
+  function diagrams(){
+    return ['Schmerzbezogene CMD-Diagnosen und Kopfschmerzen','Intraartikuläre und degenerative Dysfunktionen'].map((title,i)=>
+      `<details class="diagram"><summary>${title}</summary><button type="button" data-action="zoom" aria-label="Ansicht vergrößern oder verkleinern"><img src="assets/flussdiagramm-${i+1}.png" alt="${title} · UKW, Version 12/18"></button></details>`).join('');
+  }
+  function diagnoses(){
+    const opts=keys=>keys.map(k=>[k,diagnosisLabels[k]]);
+    const joint=opts(['none','dd_reduction','dd_reduction_lock','dd_no_reduction_limited','dd_no_reduction','degenerative','subluxation']);
+    const opening=['openPassive','overbite'].every(k=>v(k)!=='')?`${+(num('openPassive')+num('overbite')).toFixed(2)} mm`:'Offen';
+    return card(reportRow('Max. passive Öffnung inkl. Overbite',opening)+
+      [['sf3','Regionaler Schmerz (SF 3)'],['sf4','Durch Kieferaktivitäten verändert (SF 4)'],['sq5','Schläfenkopfschmerz (SF 5)'],['sq7','Durch Kieferaktivitäten verändert (SF 7)'],['sq8','Gelenkgeräusche (SF 8)'],['sq9','Kieferklemme (SF 9)'],['sq10','Essen eingeschränkt (SF 10)'],['sq11','Intermittierende Klemme (SF 11)'],['sq12','Aktuell blockiert (SF 12)']].map(([key,label])=>reportRow(label,symptomValue(key))).join('')+
+      diagrams(),'Diagnosehilfe · DC/TMD')+
+      card(checks('diagnoses',opts(['none','myalgia','local_myalgia','myofascial','myofascial_referred','arthralgia_r','arthralgia_l','headache'])),'Schmerzdiagnosen')+
+      sides((s,name)=>card(checks('diagnosisJoint'+s,joint),'Kiefergelenk '+name))+
+      card(drawingPreview()+grid(count('painRegions','Anzahl der Schmerzregionen'),textField('painSpread','Schmerzausbreitung')),'Schmerzzeichnung · Achse II');
+  }
+  const findingHint='N für Nein, J für Ja. Erneutes Antippen lässt den Befund offen.';
+  const clinic=[
+    page('Basisbefunde','Lokalisation und Schneidekantenbeziehungen dokumentieren.',renderExamBasics,'FUA 1–3'),
+    page('Kieferöffnung',findingHint,()=>card(mm('openPainFree','4a. Schmerzfreie Kieferöffnung'))+movement('openActive','4b. Maximale aktive Öffnung','open')+movement('openPassive','4c. Maximale passive Öffnung','passive')+card(yn('openInterrupted','4d. Passive Öffnung unterbrochen?')),'FUA 4'),
+    page('Exkursionen',findingHint,()=>movement('lateralR','5a. Rechts lateral','right')+movement('lateralL','5b. Links lateral','left')+movement('protrusion','5c. Protrusion','pro'),'FUA 5'),
+    page('Gelenkgeräusche und Blockaden',findingHint,joints,'FUA 6–8'),
+    page('Palpation',findingHint,palpation,'FUA 9–10'),
+    page('Dynamische und statische Tests',findingHint,tests,'FUA 11–12'),
+    page('Zahnverschleiß','Tragen Sie für jeden Sextanten den höchsten Wert ein.',wear,'TWES 2.0'),
+    page('Diagnosen Achse I','Die Flussdiagramme unterstützen die klinische Beurteilung. Die Diagnosen werden manuell ausgewählt.',diagnoses),
+    page('Auswertung','Übersicht, Skalen und vollständiges Antwortprotokoll.',renderDossier)
+  ];
   function num(key) { const n = Number(v(key)); return Number.isFinite(n) ? n : 0; }
-  function scores() {
-    const cpi = Math.round(((num('gcpsCurrent')+num('gcpsWorst')+num('gcpsAverage'))/3)*10);
-    const disability = Math.round(((num('gcpsDaily')+num('gcpsSocial')+num('gcpsWork'))/3)*10);
-    const days = num('gcpsDisabilityDays');
-    const dayPts = days<=1?0:days===2?1:days<=5?2:3;
-    const scorePts = disability<30?0:disability<50?1:disability<70?2:3;
-    const points = dayPts+scorePts;
-    let grade = num('gcpsDays6m')===0 && cpi===0 ? '0' : points>=5?'IV':points>=3?'III':cpi>=50?'II':'I';
-    const phq = ['phq1','phq2','phq3','phq4'].reduce((s,k)=>s+num(k),0);
-    const phqFlag = phq>=9?['Rote Fahne','red']:phq>=6?['Gelbe Fahne','yellow']:['Normalbereich','green'];
-    return {cpi,disability,dayPts,scorePts,points,grade,phq,phqFlag};
-  }
-  const diagnosisLabels = {none:'Keine',myalgia:'Myalgie',local_myalgia:'Lokalisierte Myalgie',myofascial:'Myofaszialer Schmerz',myofascial_referred:'Myofaszialer Schmerz mit Übertragung',arthralgia_r:'Arthralgie rechts',arthralgia_l:'Arthralgie links',dd_reduction:'Diskusverlagerung mit Reposition',dd_reduction_lock:'Diskusverlagerung mit Reposition und intermittierender Klemme',dd_no_reduction_limited:'Diskusverlagerung ohne Reposition mit Öffnungseinschränkung',dd_no_reduction:'Diskusverlagerung ohne Reposition ohne Öffnungseinschränkung',degenerative:'Degenerative Gelenkerkrankung',subluxation:'(Sub-)Luxation'};
   function radarSvg(values) {
     const labels=['Schmerzintensität','Beeinträchtigung','PHQ-4','Funktionsschmerz','Chronifizierung'];
-    const cx=180,cy=180,r=128,n=labels.length;
+    const cx=180,cy=180,r=105,n=labels.length;
     const point=(i,scale)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*r*scale,cy+Math.sin(a)*r*scale]};
     const rings=[.25,.5,.75,1].map(s=>`<polygon class="radar-grid" points="${labels.map((_,i)=>point(i,s).join(',')).join(' ')}"/>`).join('');
     const axes=labels.map((_,i)=>{const p=point(i,1);return `<line class="radar-axis" x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}"/>`}).join('');
-    const shape=`<polygon class="radar-shape" points="${values.map((x,i)=>point(i,Math.max(.02,Math.min(1,x))).join(',')).join(' ')}"/>`;
+    const shape=values.includes(null)?'':`<polygon class="radar-shape" points="${values.map((x,i)=>point(i,Math.max(0,Math.min(1,x))).join(',')).join(' ')}"/>`;
     const labs=labels.map((l,i)=>{const p=point(i,1.2);return `<text class="radar-label" x="${p[0]}" y="${p[1]}" text-anchor="middle">${l}</text>`}).join('');
     return `<svg class="radar" viewBox="0 0 360 360" role="img" aria-label="Radarprofil der Scorebereiche">${rings}${axes}${shape}${labs}</svg>`;
   }
-  function renderReport() {
-    return renderDossier();
-  }
-
   function brandImage() { return branding?.logo ? `<img class="practice-logo" src="${esc(branding.logo)}" alt="Praxislogo">` : ''; }
-  function reportHeader(title, page) { return `<header class="dossier-header"><div><p>Untersuchungsdossier · ${page}</p><h2>${title}</h2></div>${brandImage()}</header><div class="patient-line"><strong>${esc([v('firstname'),v('surname')].filter(Boolean).join(' ')||'Name nicht angegeben')}</strong><span>Geboren: ${esc(v('birthdate')||'–')} · Untersuchung: ${esc(v('examDate')||v('date')||'–')}</span></div>`; }
+  function reportHeader(title, page) { return `<header class="dossier-header"><div><p>Untersuchungsdossier · ${page}</p><h2>${title}</h2></div>${brandImage()}</header><div class="patient-line"><strong>${esc([v('firstname'),v('surname')].filter(Boolean).join(' ')||'Name nicht angegeben')}</strong><span>Geboren: ${dateDE('birthdate')||'–'} · Untersuchung: ${dateDE('examDate')||dateDE('date')||'–'}</span></div>`; }
   function reportRow(label,value) { return `<div class="result-row"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`; }
   function segmentedScore(value,max,withNumber=true,segments=10){
     const number=Number(value);if(value===''||!Number.isFinite(number))return '';
@@ -192,28 +310,57 @@
   }
   function displayValue(key,unit='') { return v(key)===''?'Nicht angegeben':`${v(key)}${unit}`; }
   function displayYes(key) { return v(key)===''?'Nicht beantwortet':v(key)==='1'?'Ja':'Nein'; }
-  function renderDossier() {
-    const s=scores();
-    const complete=keys=>keys.every(key=>Object.hasOwn(state.values,key)&&v(key)!=='');
-    const cpiOK=complete(['gcpsCurrent','gcpsWorst','gcpsAverage']);
-    const disabilityOK=complete(['gcpsDaily','gcpsSocial','gcpsWork','gcpsDisabilityDays']);
-    const phqOK=complete(['phq1','phq2','phq3','phq4']);
-    const gradeOK=cpiOK&&disabilityOK&&complete(['gcpsDays6m']);
-    const dx=['diagnoses','diagnosisJointR','diagnosisJointL'].map((key,i)=>`<div><h4>${['Schmerzdiagnosen','Rechtes Kiefergelenk','Linkes Kiefergelenk'][i]}</h4><p>${esc((v(key,[])||[]).map(x=>diagnosisLabels[x]||x).join('; ')||'Nicht dokumentiert')}</p></div>`).join('');
-    const measures=[['openPainFree','Schmerzfreie Öffnung'],['openActive','Max. aktive Öffnung'],['openPassive','Max. passive Öffnung'],['lateralR','Rechts lateral'],['lateralL','Links lateral'],['protrusion','Protrusion'],['overjet','Overjet'],['overbite','Overbite']];
-    return `<div class="dossier-actions"><button class="button primary" type="button" data-action="print">Dossier als PDF / drucken</button><button class="button" type="button" data-action="export-json">Fall speichern</button></div>
-      <div class="abstract-print-frame"><section class="dossier-sheet summary-sheet abstract-sheet">${reportHeader('Abstract · Untersuchungsergebnisse','Zusammenfassung')}
-      <div class="dossier-scores"><div><span>Schmerzintensität · CPI</span><strong>${cpiOK?s.cpi:'–'}<small> / 100</small></strong>${segmentedScore(cpiOK?s.cpi:'',100,false)}</div><div><span>GCPS v2</span><strong>${gradeOK?'Grad '+s.grade:'Offen'}</strong><small>${disabilityOK?s.points+' / 6 Beeinträchtigungspunkte':'Angaben unvollständig'}</small>${segmentedScore(disabilityOK?s.points:'',6,false)}</div><div><span>PHQ-4</span><strong>${phqOK?s.phq:'–'}<small> / 12</small></strong><small>${phqOK?s.phqFlag[0]:'Angaben unvollständig'}</small>${segmentedScore(phqOK?s.phq:'',12,false,12)}</div></div>
-      <div class="abstract-visuals"><div><h3>Profil Achse II</h3>${radarSvg([cpiOK?s.cpi/100:0,disabilityOK?s.disability/100:0,phqOK?s.phq/12:0,complete(['gcpsDaily','gcpsSocial','gcpsWork'])?Math.max(num('gcpsDaily'),num('gcpsSocial'),num('gcpsWork'))/10:0,Math.min(1,num('gcpsDays6m')/180)])}</div><div><h3>Schmerzzeichnung</h3><div class="dossier-drawing"><div><img src="assets/schmerzzeichnung.jpg" alt="Originalabbildung der Schmerzlokalisation">${state.drawing?`<img class="drawing-overlay" src="${esc(state.drawing)}" alt="Eingezeichnete Schmerzlokalisation">`:''}</div></div>${!state.drawing?'<p class="dossier-note">Keine Markierungen gespeichert.</p>':''}</div></div>
-      <div class="abstract-details"><div><h3>Schmerz & Belastung</h3>${reportRow('Beeinträchtigungsscore',disabilityOK?s.disability+'/100':'Unvollständig')}${reportRow('Schmerztage / 6 Monate',displayValue('gcpsDays6m'))}${reportRow('Ausfalltage / 30 Tage',displayValue('gcpsDisabilityDays'))}${reportRow('Aktuell / stärkster / Ø Schmerz',['gcpsCurrent','gcpsWorst','gcpsAverage'].map(key=>v(key)===''?'–':v(key)).join(' / ')+' (0–10)')}${reportRow('Gelenkgeräusche / Kieferklemme',displayYes('sf5')+' / '+displayYes('sf6'))}${reportRow('Kiefersperre jemals / 30 Tage',displayYes('sf8')+' / '+displayYes('sf9'))}${reportRow('Hilfe bei Belastung gewünscht',displayYes('phqHelp'))}</div><div><h3>Funktionsmaße</h3>${measures.map(([key,label])=>reportRow(label,displayValue(key,' mm'))).join('')}</div></div>
-      <h3>Diagnosen Achse I</h3><div class="diagnosis-summary">${dx}</div>
-      <p class="dossier-note">Radarachsen auf 0–100 % normiert; Orientierung, kein eigenständiger Gesamtscore. Fehlende Angaben sind keine unauffälligen Befunde.</p>
-      <footer class="sheet-footer">Untersucher/in: ${esc(v('examiner')||'Nicht angegeben')} · Diagnosen und Therapieentscheidungen sind fachlich zu prüfen. Vollständige Einzelangaben folgen im Antwortprotokoll.</footer></section></div>
-      <section class="explicit-answers"><header class="appendix-heading">${brandImage()}<h2>Explizite Antworten</h2><p>Vollständiges Antwortprotokoll · Patiententeil und Untersucherbogen. Nicht beantwortete Felder sind ausgewiesen; gespeicherte Angaben in derzeit ausgeblendeten Folgefragen bleiben nachvollziehbar.</p></header>${renderAnswerLedger()}</section>`;
+
+  function symptomValue(key){
+    if(v('protocol')==='screen')return 'Nicht erhoben';
+    if(['sf4','sq7'].includes(key)){
+      if(key==='sf4'&&(v('sf1')!=='1'||!['constant','intermittent'].includes(v('sf3'))))return v('sf1')==='0'||v('sf3')==='none'?'Entfällt':'Offen';
+      if(key==='sq7'&&v('sq5')!=='1')return v('sq5')==='0'?'Entfällt':'Offen';
+      const answers=[...'abcd'].map(c=>v(key+c));
+      return answers.includes('1')?'Ja':answers.includes('')?'Offen':'Nein';
+    }
+    if(key==='sf3')return v('sf1')==='0'?'Entfällt':v('sf1')!=='1'?'Offen':({constant:'Immer',intermittent:'Zeitweise',none:'Keine Schmerzen'})[v(key)]||'Offen';
+    if(['sq10','sq11','sq12'].includes(key)&&v('sq9')!=='1')return v('sq9')==='0'?'Entfällt':'Offen';
+    if(key==='sq12'&&v('sq11')!=='1')return v('sq11')==='0'?'Entfällt':'Offen';
+    return displayYes(key);
   }
-  function renderAnswerLedger() {
+  function drawingPreview(){
+    return `<div class="dossier-drawing"><div><img src="assets/schmerzzeichnung.jpg" alt="Schmerzlokalisation">${state.drawing?`<img class="drawing-overlay" src="${esc(state.drawing)}" alt="Markierungen">`:''}</div></div>${!state.drawing?'<p class="dossier-note">Keine Markierungen gespeichert.</p>':''}`;
+  }
+  function attention(){
+    return num('mood9')>0?'<p class="attention" role="alert">PHQ-9 · Frage 9 positiv beantwortet. Bitte sofort persönlich besprechen und Sicherheit abklären.</p>':'';
+  }
+  function renderDossier(){
+    const skip=v('protocol')==='screen'&&v('screenPain')!=='1';
+    const s=evaluateCase(skip?{protocol:'screen'}:state.values);
+    const dx=['diagnoses','diagnosisJointR','diagnosisJointL'].map((key,i)=>`<div><h4>${['Schmerzdiagnosen','Rechtes Kiefergelenk','Linkes Kiefergelenk'][i]}</h4><p>${esc(v(key,[]).map(x=>diagnosisLabels[x]||x).join(', ')||'Nicht dokumentiert')}</p></div>`).join('');
+    const measures=[['openPainFree','Schmerzfreie Öffnung'],['openActive','Max. aktive Öffnung'],['openPassive','Max. passive Öffnung'],['lateralR','Rechts lateral'],['lateralL','Links lateral'],['protrusion','Protrusion'],['overjet','Overjet'],['overbite','Overbite']];
+    const radar=s.grade!==null&&s.phq!==null?[s.cpi/100,s.disability/100,s.phq/12,Math.max(num('gcpsDaily'),num('gcpsSocial'),num('gcpsWork'))/10,Math.min(1,num('gcpsDays6m')/180)]:[null,null,null,null,null];
+    const profile=s.profile.map(r=>reportRow(r.name,r.value===null?'Offen':`${r.value.toLocaleString('de-DE')} / ${r.max}  ${r.description}`)).join('');
+    const subscales=v('protocol')==='screen'?'':`<p class="dossier-note">PSS-10 · Rohwerte für Hilflosigkeit ${s.h??'–'} und Selbstwirksamkeit ${s.s??'–'}. Gesamtwert auf 0–40 umgerechnet.<br>JFLS · Kauen, Mobilität, Kommunikation ${s.domains.map(x=>x===null?'–':x.toLocaleString('de-DE',{maximumFractionDigits:2})).join(' / ')}. PHQ-4 aus PHQ-9 und GAD-7.</p>`;
+    return `<div class="dossier-actions"><button class="button primary" type="button" data-action="print">Dossier als PDF / drucken</button><button class="button" type="button" data-action="export-json">Fall speichern</button></div>
+      <div class="abstract-print-frame"><section class="dossier-sheet summary-sheet abstract-sheet">${reportHeader('Abstract · Untersuchungsergebnisse',protocols[v('protocol')])}
+      ${attention()}
+      ${skip?'<p>Screening · Einstiegsfrage verneint oder offen. Keine weiteren Skalen ausgewertet.</p>':`<div class="dossier-scores">
+      <div><span>Schmerzintensität · CPI</span><strong>${s.cpi??'–'}<small> / 100</small></strong>${segmentedScore(s.cpi??'',100,false)}</div>
+      <div><span>GCPS v2</span><strong>${s.grade===null?'Offen':'Grad '+s.grade}</strong><small>${s.points===null?'Angaben unvollständig':s.points+' / 6 Beeinträchtigungspunkte'}</small>${segmentedScore(s.points??'',6,false)}</div>
+      <div><span>PHQ-4</span><strong>${s.phq??'–'}<small> / 12</small></strong><small>${s.phq===null?'Angaben unvollständig':s.phq>=9?'Rote Fahne':s.phq>=6?'Gelbe Fahne':'Normalbereich'}</small>${segmentedScore(s.phq??'',12,false,12)}</div></div>`}
+      <div class="abstract-visuals"><div><h3>Profil Achse II</h3>${radarSvg(radar)}<p class="dossier-note">${radar.includes(null)?'Radarprofil unvollständig.':'Achsen auf 0–100 % normiert.'}</p></div>
+      <div><h3>Schmerzzeichnung</h3>${skip?'Nicht erhoben':drawingPreview()}${reportRow('Regionen',displayValue('painRegions'))}${reportRow('Ausbreitung',displayValue('painSpread'))}</div></div>
+      <div class="abstract-details"><div><h3>Beschwerden und Skalen</h3>
+      ${v('protocol')==='full'?'':reportRow('Einstiegsfrage · Schmerz',displayYes('screenPain'))}
+      ${profile}${subscales}
+      ${skip?'':reportRow('Beeinträchtigung',s.disability===null?'Offen':s.disability+' / 100')+reportRow('Schmerztage / 6 Monate',displayValue('gcpsDays6m'))+reportRow('Ausfalltage / 30 Tage',displayValue('gcpsDisabilityDays'))}</div>
+      <div><h3>Funktionsmaße</h3>${measures.map(([key,label])=>reportRow(label,displayValue(key,' mm'))).join('')}
+      ${reportRow('Geräusche / Klemme / Sperre',['sq8','sq9','sq13'].map(symptomValue).join(' / '))}</div></div>
+      <h3>Diagnosen Achse I</h3><div class="diagnosis-summary">${dx}</div>
+      <footer class="sheet-footer">Untersucher/in · ${esc(v('examiner')||'Nicht angegeben')} · Scores und Diagnosen fachlich prüfen. Fehlende Angaben sind keine unauffälligen Befunde.</footer></section></div>
+      <section class="explicit-answers"><header class="appendix-heading">${brandImage()}<h2>Explizite Antworten</h2><p>Aufnahme, Patiententeil und Untersuchung. Ausgeblendete Antworten sind gekennzeichnet.</p></header>${renderAnswerLedger()}</section>`;
+  }
+  function renderAnswerLedger(only) {
     const covered=new Set();
-    const blocks=pages.slice(0,-1).filter(page=>![renderPatientDone,renderDrawing].includes(page.render)).map((page,index)=>{
+    const patients=patientPages();
+    const blocks=(only?[only]:[intakePage,...patients,...clinic.slice(0,-1)]).filter(page=>page.render!==renderDrawing).map(page=>{
       const doc=new DOMParser().parseFromString(page.render(),'text/html');
       const groups=new Map();
       const clinicalGroups=new Map();
@@ -221,42 +368,46 @@
       const rows=[...groups].map(([key,fields])=>{
         covered.add(key);const field=fields[0];
         const labelOf=f=>doc.querySelector(`label[for="${f.id}"]`)?.textContent.trim()||'';
-        let label=field.closest('.field')?.querySelector('label')?.textContent.trim()||field.closest('.question')?.querySelector('.question-title')?.textContent.trim()||labelOf(field)||key;
+        let label=field.closest('.field')?.querySelector('label')?.textContent.trim()||field.closest('.question')?.querySelector('.question-title')?.textContent.trim()||key;
         const section=field.closest('.card')?.querySelector('h2')?.textContent.trim();
         let value;
         const table=field.closest('table');
         if(table){const cell=field.closest('td'),row=field.closest('tr');label=`${table.parentElement.previousElementSibling?.textContent||''} · ${row.cells[0].textContent} · ${table.rows[0].cells[cell.cellIndex].textContent}`;}
-        else if(field.closest('.exam-row')){
-          const prefixes={openR:'Aktive Öffnung rechts',openL:'Aktive Öffnung links',moveR:'Exkursionen rechts',moveL:'Exkursionen links'};
-          const parts=key.split('-');const columns={pain:'Schmerz',familiar:'Bekannter Schmerz',headache:'Bekannter Kopfschmerz'};
-          label=`${prefixes[parts[0]]||parts[0]} · ${field.closest('.exam-row').firstElementChild.textContent} · ${columns[parts[2]]||parts[2]}`;
-        }else if(['examPainR','examPainL','headacheR','headacheL','diagnosisJointR','diagnosisJointL'].includes(key)){label=({examPainR:'Schmerzlokalisation rechts',examPainL:'Schmerzlokalisation links',headacheR:'Kopfschmerzlokalisation rechts',headacheL:'Kopfschmerzlokalisation links',diagnosisJointR:'Diagnosen rechts',diagnosisJointL:'Diagnosen links'})[key];}
-        else if(section && label===key)label=section;
+        else if(['diagnoses','diagnosisJointR','diagnosisJointL','openingPattern','protocol'].includes(key))label=section;
+        else if(['sf4','sq7','cmdC'].includes(key.slice(0,-1)))label=section+' · '+label;
         if(!Object.hasOwn(state.values,key)||v(key)==='')value='Nicht beantwortet';
         else if(Array.isArray(v(key)))value=fields.filter(f=>v(key).includes(f.value)).map(labelOf).join('; ')||'Keine Auswahl';
-        else if(typeof v(key)==='boolean')value=v(key)?'Ja':'Nein';
+        else if(field.hasAttribute('data-finding'))value=displayYes(key);
         else if(field.type==='radio')value=fields.find(f=>f.value===String(v(key)))?labelOf(fields.find(f=>f.value===String(v(key)))):String(v(key));
         else value=String(v(key));
         if(field.closest('.scale') && value!=='Nicht beantwortet')value+=' / 10';
         const hidden=field.closest('.hidden')?' · derzeit ausgeblendete Folgefrage':'';
         const missing=value==='Nicht beantwortet';
         const tone=missing?'missing':value==='Ja'?'positive':value==='Nein'?'negative':'answered';
-        if(table||field.closest('.exam-row')){
+        if(table){
           const groupKey=key.split('-').slice(0,2).join('-');
           const parts=label.split(' · '),finding=parts.pop();
           if(!clinicalGroups.has(groupKey))clinicalGroups.set(groupKey,{label:parts.join(' · '),findings:[]});
           clinicalGroups.get(groupKey).findings.push({label:finding,value,tone});
           return '';
         }
-        const scoreMax=field.closest('.scale')?10:/^phq[1-4]$/.test(key)?3:null;
-        const score=scoreMax&&!missing?segmentedScore(v(key),scoreMax):'';
-        return `<div class="answer-item ${tone}"><dt>${esc(label)}${hidden?`<small>${esc(hidden)}</small>`:''}</dt><dd>${score||`<span class="answer-value">${esc(value)}</span>`}</dd></div>`;
+        const scoreMax=field.closest('.scale')?10:field.closest('.frequency')?Math.max(...fields.map(f=>Number(f.value))):null;
+        if(!missing&&field.closest('.frequency'))value+=' ('+v(key)+')';
+        const score=scoreMax&&!missing?segmentedScore(v(key),scoreMax,!field.closest('.frequency')):'';
+        return `<div class="answer-item ${tone}"><dt>${esc(label)}${hidden?`<small>${esc(hidden)}</small>`:''}</dt><dd>${score+(score&&field.closest('.scale')?'':`<span class="answer-value">${esc(value)}</span>`)}</dd></div>`;
       }).join('');
       const clinicalRows=renderClinicalCrossTables(clinicalGroups);
-      return `<section class="answer-group"><header class="answer-group-heading"><span>${patientPages.includes(page)?'Patiententeil':'Untersucherbogen'}</span><h3>${esc(page.title)}</h3><p>${groups.size} dokumentierte Felder</p></header>${rows?`<dl class="answer-list">${rows}</dl>`:''}${clinicalRows}</section>`;
+      return `<section class="answer-group"><header class="answer-group-heading"><span>${patients.includes(page)?'Patiententeil':page===intakePage?'Aufnahme':'Untersucherbogen'}</span><h3>${esc([page.kicker,page.title].filter(Boolean).join(" · "))}</h3><p>${groups.size} dokumentierte Felder</p></header>${rows?`<dl class="answer-list">${rows}</dl>`:''}${clinicalRows}</section>`;
     });
-    const remaining=Object.keys(state.values).filter(key=>!covered.has(key));
-    if(remaining.length)blocks.push(`<section class="answer-group"><h3>Weitere gespeicherte Angaben</h3><dl class="answer-list">${remaining.map(key=>`<div class="answer-item"><dt>${esc(key)}</dt><dd><span class="answer-value">${esc(JSON.stringify(v(key)))}</span></dd></div>`).join('')}</dl></section>`);
+    const remaining=only?[]:Object.keys(state.values).filter(key=>!covered.has(key));
+    const legacy={sf8:'Kiefersperre jemals (alt)',sf9:'Kiefersperre in den letzten 30 Tagen (alt)',phqDifficulty:'Erschwernis durch Belastung (PHQ-4, alt)',phqHelp:'Hilfe bei Belastung gewünscht (alt)'};
+    function extraValue(key){
+      const value=v(key);
+      if(['sf8','sf9','phqHelp'].includes(key))return displayYes(key);
+      if(key==='phqDifficulty')return ['Überhaupt nicht','Etwas','Relativ stark','Sehr stark'][value]||'Offen';
+      return Array.isArray(value)?value.join(', '):value;
+    }
+    if(remaining.length)blocks.push(`<section class="answer-group"><h3>Weitere gespeicherte Angaben · Altversion oder inaktiver Bogen</h3><dl class="answer-list">${remaining.map(key=>`<div class="answer-item"><dt>${esc(legacy[key]||key)}</dt><dd><span class="answer-value">${esc(extraValue(key))}</span></dd></div>`).join('')}</dl></section>`);
     return blocks.join('');
   }
   function renderClinicalCrossTables(groups){
@@ -268,52 +419,181 @@
       for(const finding of group.findings)if(!table.columns.includes(finding.label))table.columns.push(finding.label);
       table.rows.push({region,findings:group.findings});
     }
-    return [...tables].map(([title,table])=>`<div class="cross-table-wrap"><table class="clinical-cross-table"><caption>${esc(title)}</caption><thead><tr><th scope="col">Region / Befund</th>${table.columns.map(column=>`<th scope="col">${esc(column)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr><th scope="row">${esc(row.region)}</th>${table.columns.map(column=>{const finding=row.findings.find(item=>item.label===column);return `<td><span class="cross-value ${finding?.tone||'missing'}">${esc(!finding||finding.tone==='missing'?'Offen':finding.value)}</span></td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
+    return [...tables].map(([title,table])=>`<div class="cross-table-wrap"><table class="clinical-cross-table"><caption>${esc(title)}</caption><thead><tr><th scope="col">Region / Befund</th>${table.columns.map(column=>`<th scope="col">${esc(column)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr><th scope="row">${esc(row.region)}</th>${table.columns.map(column=>{const finding=row.findings.find(item=>item.label===column);return `<td><span class="cross-value ${finding?.tone||'missing'}">${esc(!finding?'–':finding.tone==='missing'?'Offen':finding.value)}</span></td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`).join('');
   }
-  function loadState() { try { return {...emptyState,...JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}; } catch { return {...emptyState}; } }
-  function saveState() {
-    state.updated = new Date().toISOString(); localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
-  }
-  function render() {
-    state.page=Math.max(0,Math.min(pages.length-1,state.page));
-    if(state.page>=providerStart && !state.providerUnlocked) state.page=patientPages.length-1;
-    const p=pages[state.page]; app.innerHTML=pageShell(p,p.render());
-    const isProvider=state.page>=providerStart; const localIndex=isProvider?state.page-providerStart:state.page; const total=isProvider?providerPages.length:patientPages.length;
-    const stepNames = isProvider ? ['Basisbefunde','Bewegungen','Geräusche & Palpation','Diagnosen','Auswertung'] : ['Persönliche Angaben','Schmerz & Alltag','Bisherige Behandlung','Wohlbefinden','Schmerzzeichnung','Kieferschmerzen','Gelenkgeräusche','Klemme & Sperre','Übergabe'];
-    document.body.classList.toggle('is-provider',isProvider);
-    const navigationNames=state.providerUnlocked?['Basisbefunde','Bewegungen','Geräusche & Palpation','Diagnosen','Auswertung']:stepNames;
-    const navigationIndex=state.providerUnlocked?state.page-providerStart:localIndex;
-    document.querySelector('#workflowContent').innerHTML=`<div class="workflow-top"><span class="workflow-label">${state.providerUnlocked?'Untersuchung':'Ihre Untersuchung'}</span><p>${state.providerUnlocked?'Befunde erfassen.<br>Ergebnisse überblicken.':'Schritt für Schritt<br>zu Ihren Angaben.'}</p></div><nav class="step-list" aria-label="${state.providerUnlocked?'Untersuchungsablauf':'Fragebogenabschnitte'}">${navigationNames.map((name,i)=>`<button type="button" class="step ${i===navigationIndex?'current':''} ${i<navigationIndex?'visited':''}" data-goto="${(state.providerUnlocked?providerStart:0)+i}" ${i===navigationIndex?'aria-current="step"':''}><span class="step-index">${i<navigationIndex?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>':String(i+1).padStart(2,'0')}</span><span>${name}</span></button>`).join('')}</nav><div class="workflow-note"><strong>${state.providerUnlocked?'Behandlerbereich':'In Ihrem Tempo'}</strong><p>${state.providerUnlocked?'Patientenangaben und Befunde bleiben bei Seitenwechseln erhalten.':'Sie können jederzeit zurückblättern und Ihre Antworten ändern.'}</p></div>`;
-    const actions = document.createElement('div');
-    actions.className='drawer-actions';
-    actions.innerHTML='<button class="menu-action" type="button" data-action="open-case-menu" aria-haspopup="dialog" aria-controls="caseMenu">Fallmanagement <span aria-hidden="true">→</span></button>';
-    document.querySelector('#workflowContent').append(actions);
-    if(state.providerUnlocked){
-      const navigation=document.createElement('div');navigation.className='drawer-patient-navigation';
-      navigation.innerHTML=`<button class="menu-action" type="button" data-action="toggle-patient-navigation" aria-expanded="${patientNavigationOpen}" aria-controls="patientNavigation">Patienteneingaben <span aria-hidden="true">${patientNavigationOpen?'−':'+'}</span></button><nav id="patientNavigation" ${patientNavigationOpen?'':'hidden'} aria-label="Patienteneingaben">${patientPages.slice(0,-1).map((page,i)=>`<button type="button" class="step ${state.page===i?'current':''}" data-goto="${i}">${esc(i===0?'Persönliche Angaben':page.title)}</button>`).join('')}</nav><button class="menu-action" type="button" data-goto="${providerStart}">Zur Untersuchung <span aria-hidden="true">→</span></button>`;
-      document.querySelector('#workflowContent').insertBefore(navigation,actions);
+
+  const intakePage=page('Patient anlegen','Bitte füllen Sie die Stammdaten vor der Übergabe aus.',intake);
+  const checkPage=page('Angaben prüfen','Bitte gleichen Sie die Angaben mit der Person ab, die das Gerät erhält.',handover);
+  const returnPage=page('Vielen Dank','Bitte geben Sie das Gerät jetzt an das Praxisteam zurück.',()=>card('<p>Ihre Antworten sind gespeichert. Das Praxisteam übernimmt die nächsten Schritte.</p>'));
+  const startPage=page('Praxisbereich','Das Praxisteam legt den Patienten an und gibt anschließend den Fragebogen frei.',()=>card('<p>Bitte geben Sie den Praxiskode ein, um einen Fall anzulegen oder fortzusetzen.</p>','Aufnahme und Untersuchung'));
+  const reviewPage=page('Antworten prüfen','Sie können einzelne Abschnitte noch einmal öffnen. Mit „Abgeben“ schließen Sie den Fragebogen ab.',()=>{
+    return card(patientPages().map((p,i)=>{
+      const doc=new DOMParser().parseFromString(p.render(),'text/html');
+      const keys=new Set([...doc.querySelectorAll('[data-key]')].filter(f=>!f.closest('.hidden')).map(f=>f.dataset.key));
+      const count=[...keys].filter(k=>v(k)===''||v(k).length===0).length;
+      const status=p.render===renderDrawing?(state.drawing?'Markiert':'Ohne Markierung'):count?count+' offen':'Vollständig';
+      return `<button type="button" class="menu-action" data-goto="${i}">${p.title}<span>${status} ›</span></button>`;
+    }).join('')+'<p class="subtle">Auch optionale Angaben zählen als offen.</p>');
+  });
+  const practice=()=>unlocked&&['intake','check','clinic','review'].includes(state.stage);
+  const noScreen=()=>v('protocol')==='screen'&&v('screenPain')==='0';
+  function flow(){
+    if(!unlocked&&state.stage!=='patient')return [state.stage==='returned'?returnPage:startPage];
+    if(state.stage==='patient'){
+      if(v('protocol')!=='full'&&!v('screenPain'))return [entry];
+      return noScreen()?[entry]:[...patientPages(),reviewPage];
     }
-    const settings=document.createElement('div');settings.className='drawer-actions';settings.innerHTML=`${brandImage()}<h2>App</h2><p id="offlineStatus" class="subtle" role="status">${esc(window.DCTMDOfflineStatus||'Offline-Verfügbarkeit wird geprüft …')}</p><button class="menu-action" type="button" data-action="install-app">App installieren</button>`;document.querySelector('#workflowContent').append(settings);
-    document.querySelector('#nextHint').textContent=localIndex+1<total?`Danach: ${stepNames[localIndex+1]}`:'';
-    document.querySelector('#sectionLabel').textContent=isProvider?'Behandlerteil':'Patiententeil'; document.querySelector('#progressText').textContent=`${localIndex+1} / ${total}`; document.querySelector('#progressBar').style.width=`${((localIndex+1)/total)*100}%`;
-    backBtn.disabled=state.page===0; nextBtn.textContent=state.page===patientPages.length-1?'Behandlerbereich öffnen':state.page===pages.length-1?'Report aktualisieren':'Weiter';
-    if(state.page===pages.length-1) nextBtn.classList.add('hidden'); else nextBtn.classList.remove('hidden');
-    document.querySelectorAll('.button,.nav-button,.tool-button').forEach(button=>button.classList.add('btn'));
-    app.querySelectorAll('.card').forEach(card=>card.classList.add('m-nolift'));
-    document.body.classList.toggle('has-dossier',p.render===renderReport);
-    if(branding?.logo){const logo=document.createElement('div');logo.className='app-branding';logo.innerHTML=brandImage();app.prepend(logo);}
-    app.querySelectorAll('.matrix input').forEach(input=>{const cell=input.closest('td');const row=cell.closest('tr');const table=cell.closest('table');input.setAttribute('aria-label',`${table.previousElementSibling?.textContent||'Befund'} · ${row.cells[0].textContent} · ${table.rows[0].cells[cell.cellIndex].textContent}`);});
-    window.scrollTo({top:0,behavior:'instant'}); app.focus({preventScroll:true});
-    if(p.render===renderDrawing) setupCanvas();
+    if(state.stage==='clinic')return clinic;
+    if(state.stage==='review')return patientPages();
+    return [intakePage,checkPage];
   }
-  function go(delta) {
-    if(delta>0&&state.page===patientPages.length-1&&state.providerUnlocked){state.page=providerStart;saveState();render();return;}
-    if(delta>0 && state.page===patientPages.length-1){openPasscode();return;}
-    state.page+=delta; saveState(); render();
+  function parseCase(data){
+    if(!data||typeof data.values!=='object'||!data.values||Array.isArray(data.values)||data.version>2)throw Error('Fallformat');
+    const values={...data.values};
+    for(const [key,value] of Object.entries(values)){
+      if(!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(key))throw Error('Feldname');
+      if(Array.isArray(value)){
+        if(!value.every(x=>typeof x==='string'))throw Error('Auswahl');
+      }else if(typeof value==='boolean')values[key]=value?'1':'0';
+      else if(typeof value==='number')values[key]=String(value);
+      else if(typeof value!=='string')throw Error('Feld');
+    }
+    for(const k of ['diagnoses','diagnosisJointR','diagnosisJointL'])if(Object.hasOwn(values,k)&&!Array.isArray(values[k]))throw Error('Diagnose');
+    for(const k of ['surname','firstname','birthdate','date','protocol','examDate'])if(Array.isArray(values[k]))throw Error('Stammdaten');
+    if(!Object.hasOwn(protocols,values.protocol))values.protocol='both';
+    if(data.version!==2){
+      // Die alte Nummerierung ab SF 5 hat heute eine andere Bedeutung.
+      for(const [oldKey,key] of [['sf5','sq8'],['sf6','sq9'],['sf7','sq10'],['sf5side','noiseSide']]){
+        if(Object.hasOwn(values,oldKey)){values[key]=values[oldKey];delete values[oldKey];}
+      }
+      if(values.splintDuration){values.splintNow='1';values.splintUnit='0';}
+    }
+    if(data.drawing&&!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data.drawing))throw Error('Zeichnung');
+    const stage=data.version===2&&['patient','returned','clinic','review','check'].includes(data.stage)?data.stage:'intake';
+    return {...fresh(),values,drawing:data.drawing||'',stage,page:Number.isInteger(data.page)?data.page:0,started:!!data.started||data.version!==2,examPage:Number.isInteger(data.examPage)?data.examPage:0};
+  }
+  let readError=false;
+  function load(){
+    unlocked=false;
+    try{
+      const data=localStorage.getItem(STORAGE_KEY);
+      state=data?parseCase(JSON.parse(data)):fresh();
+      readError=false;
+    }catch{readError=true;state=fresh();}
+  }
+  function saveState(){
+    if(readError)return false;
+    try{
+      state.updated=new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+      return true;
+    }catch{toast('Speichern fehlgeschlagen. Bitte Speicherplatz prüfen.');return false;}
+  }
+  function move(stage,index=0){
+    const previous={...state};
+    if(stage==='review'&&state.stage==='clinic')state.examPage=state.page;
+    if(stage==='clinic'&&state.stage==='review')index=state.examPage||0;
+    state.stage=stage;state.page=index;
+    if(stage==='patient'){
+      if(!['check','patient'].includes(previous.stage)||(previous.stage==='check'&&!unlocked)||!v('surname').trim()||!v('firstname').trim()||!v('birthdate')||!v('date')){
+        state=previous;toast('Bitte zuerst die Stammdaten ergänzen.');return;
+      }
+      state.started=true;
+    }
+    if(!saveState()){state=previous;return;}
+    if(['patient','returned'].includes(stage)){unlocked=false;importAuthorized=false;}
+    if(drawer.open)closeDrawer();
+    render();
+  }
+  function valid(){
+    for(const field of app.querySelectorAll('input')){
+      if(field.closest('.hidden'))continue;
+      if(field.dataset.numeric)validateNumber(field);
+      if(field.required&&field.type==='text')field.setCustomValidity(field.value.trim()?'':'Bitte ausfüllen.');
+      if(!field.checkValidity()){
+        if(drawer.open)drawer.close();
+        field.closest('details')?.setAttribute('open','');
+        field.focus();field.reportValidity();return false;
+      }
+    }
+    if(state.stage==='intake'&&v('birthdate')>v('date')){
+      toast('Das Geburtsdatum liegt nach der Aufnahme.');document.querySelector('#birthdate').focus();return false;
+    }
+    return true;
+  }
+  function go(delta){
+    if(!practice()&&state.stage!=='patient'){openPasscode();return;}
+    if(!valid())return;
+    if(state.stage==='intake'){
+      if(delta<0&&state.started)return move('clinic');
+      if(delta>0)return move('check',1);
+      return;
+    }
+    if(state.stage==='check'){
+      if(delta<0)return move('intake');
+      return move('patient');
+    }
+    if(state.stage==='patient'&&state.page===0&&v('protocol')!=='full'&&delta>0&&!v('screenPain')){
+      toast('Bitte wählen Sie Ja oder Nein.');return;
+    }
+    const pages=flow();
+    if(delta>0&&state.page===pages.length-1){
+      if(state.stage==='patient')return move('returned');
+      if(state.stage==='review')return move('clinic');
+    }
+    if(pages[state.page+delta])move(state.stage,state.page+delta);
+  }
+  function menuButton(action,title){
+    return `<button type="button" class="menu-action" data-action="${action}">${title}<span aria-hidden="true">›</span></button>`;
+  }
+  function render(){
+    document.querySelectorAll('iframe[title="Dossier-Druckansicht"]').forEach(frame=>frame.remove());
+    const pages=flow(),total=pages.length;
+    const index=Math.max(0,Math.min(state.page,total-1)),p=pages[index];
+    const patient=state.stage==='patient',staff=practice(),exam=staff&&state.stage==='clinic',review=staff&&state.stage==='review';
+    const locked=!patient&&!staff;
+    if(!locked)state.page=index;
+    const role=patient?'Patientenfragebogen':exam?'Untersuchung':review?'Patienteneingaben · Leseansicht':p===returnPage?'Abgeschlossen':'Praxispersonal';
+    const report=p.render===renderDossier;
+    const body=review?(p.render===renderDrawing?card(drawingPreview()):card(renderAnswerLedger(p))):p.render();
+    app.innerHTML=`${branding?.logo?'<div class="app-branding">'+brandImage()+'</div>':''}
+      <section class="page ${exam?'clinical-page':''}"><div class="page-head"><div class="page-context">${p.kicker||'DC/TMD'}<span>${exam||review?'Klinische Dokumentation':patient?'Ihre Angaben':''}</span></div>
+      <h1>${p===intakePage&&state.started?'Stammdaten prüfen':p.title}</h1><p class="page-intro">${review?'Die Antworten sind hier schreibgeschützt.':p.intro}</p></div>
+      ${exam||review?`<div class="provider-banner"><div><strong>${person()}</strong><span>Geboren am ${dateDE('birthdate')}</span></div>${review?menuButton('clinic','Zur Untersuchung'):menuButton('review','Patienteneingaben')}</div>`:''}
+      ${staff&&!report?attention():''}
+      ${readError?'<p role="alert" class="attention">Der lokale Fall konnte nicht gelesen werden. Die Daten bleiben unverändert.</p>':''}
+      <div class="form-content">${body}</div></section>`;
+    document.body.classList.toggle('is-provider',exam);
+    document.body.classList.toggle('has-dossier',report);
+    const steps=pages.map((q,i)=>`<button type="button" class="step ${i===index?'current':''}" data-goto="${i}" ${i===index?'aria-current="step"':''}><span class="step-index">${i+1}</span><span>${q.title}</span></button>`).join('');
+    document.querySelector('#workflowContent').innerHTML=`<div class="workflow-top"><span class="workflow-label">${role}</span></div>
+      ${staff?`<div class="practice-actions">${review||state.started&&!exam?menuButton('clinic','Zur Untersuchung'):''}${exam?menuButton('review','Patienteneingaben'):''}
+      ${exam||review?menuButton('intake','Stammdaten und Übergabe'):''}${menuButton('open-case-menu','Fallmanagement')}${menuButton('lock','Praxisbereich sperren')}</div>`:''}
+      ${exam||review||patient?`<nav class="step-list" aria-label="Abschnitte">${steps}</nav>`:''}
+      ${patient?menuButton('interrupt','Für Praxisteam unterbrechen'):''}
+      <div class="drawer-actions">${brandImage()}<h2>App</h2><p id="offlineStatus" role="status">${esc(window.DCTMDOfflineStatus||'Offline-Verfügbarkeit wird geprüft …')}</p>${patient?'':menuButton('install-app','App installieren')}</div>`;
+    document.querySelector('#sectionLabel').textContent=role;
+    document.querySelector('#progressText').textContent=locked||p===entry&&!v('screenPain')?'':`${index+1} / ${total}`;
+    document.querySelector('#progressBar').style.width=p===entry&&!v('screenPain')?'0%':`${100*(index+1)/total}%`;
+    document.querySelector('#nextHint').textContent=pages[index+1]?'Danach · '+pages[index+1].title:'';
+    backBtn.disabled=index===0&&!(staff&&state.stage==='intake'&&state.started);
+    backBtn.classList.toggle('hidden',locked);
+    backBtn.textContent=staff&&state.stage==='intake'&&state.started?'Zur Untersuchung':'Zurück';
+    nextBtn.textContent=locked?(p===returnPage?'Untersuchung öffnen':'Praxisbereich öffnen'):
+      p===intakePage?(state.started?'Angaben prüfen':'Patient anlegen'):p===checkPage?'An Patient übergeben':
+      p===reviewPage||patient&&noScreen()?'Abgeben':review&&index===total-1?'Zur Untersuchung':'Weiter';
+    nextBtn.classList.toggle('hidden',report);
+    nextBtn.disabled=readError;
+    app.querySelectorAll('.card').forEach(c=>c.classList.add('m-nolift'));
+    document.querySelectorAll('.button,.nav-button,.tool-button').forEach(b=>b.classList.add('btn'));
+    app.focus({preventScroll:true});
+    window.scrollTo(0,0);
+    requestAnimationFrame(()=>window.scrollTo(0,0));
+    if(patient&&p.render===renderDrawing)setupCanvas();
   }
   function openPasscode(action='provider'){
     pendingAction=action;
-    document.querySelector('#passcodeDialog h2').textContent=action==='export'?'Fall speichern':action==='import'?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Behandlerbereich öffnen';
+    document.querySelector('#passcodeDialog h2').textContent=action==='export'?'Fall speichern':action==='import'?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
     document.querySelector('#passcode').value=''; document.querySelector('#passcodeError').textContent='';
     passcodeDialog.showModal(); document.querySelector('#passcode').focus();
   }
@@ -323,7 +603,12 @@
     if(action==='export'){exportJson();return;}
     if(action==='import'){importAuthorized=true;document.querySelector('#importFile').click();return;}
     if(action==='reset'){reset();return;}
-    state.patientComplete=true;state.providerUnlocked=true;state.page=providerStart;saveState();render();toast('Behandlerbereich entsperrt');
+    unlocked=true;
+    if(state.stage==='returned'){
+      state.values.examDate ||= today();
+      move('clinic');
+    }else if(state.stage==='patient')move('intake');
+    else render();
   }
   function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
   function fitAbstract(printDoc){
@@ -342,71 +627,146 @@
   async function printDossier(){
     let frame;
     try{
-      const allRules=[...document.styleSheets].flatMap(sheet=>[...sheet.cssRules]);
-      const css=allRules.map(rule=>rule.cssText).join('\n');
-      const printRules=allRules.filter(rule=>rule.type===4&&/(^|,)\s*print\b/.test(rule.media.mediaText)).flatMap(rule=>[...rule.cssRules].map(child=>child.cssText)).join('\n');
+      // Lokale Stylesheets dürfen in WebKit nicht immer über cssRules gelesen werden.
+      const styles=[...document.querySelectorAll('link[rel="stylesheet"]')]
+        .map(link=>`<link rel="stylesheet" href="${esc(link.href)}">`).join('');
       const content=app.querySelector('.form-content').innerHTML;
       frame=document.createElement('iframe');frame.title='Dossier-Druckansicht';frame.setAttribute('aria-hidden','true');
       frame.style.cssText='position:fixed;left:-10000px;top:0;width:184mm;height:271mm;border:0;pointer-events:none;';
       const loaded=new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
-      frame.srcdoc=`<!doctype html><html lang="de"><head><meta charset="utf-8"><base href="${esc(document.baseURI)}"><title>DCTMD · Dossier</title><style>${css}\n${printRules}</style></head><body class="has-dossier"><main class="app"><section class="page clinical-page"><div class="form-content">${content}</div></section></main></body></html>`;
+      frame.srcdoc=`<!doctype html><html lang="de"><head><meta charset="utf-8"><base href="${esc(document.baseURI)}"><title>DCTMD · Dossier</title>${styles}</head><body class="has-dossier"><main class="app"><section class="page clinical-page"><div class="form-content">${content}</div></section></main></body></html>`;
       document.body.append(frame);await loaded;
       const printDoc=frame.contentDocument;await printDoc.fonts?.ready;
       await Promise.all([...printDoc.images].map(image=>image.decode()));
+      if(!practice()||!document.body.classList.contains('has-dossier')){frame.remove();return;}
+      if(getComputedStyle(printDoc.querySelector('.abstract-sheet')).position!=='absolute')throw Error('Druckstil fehlt');
       const {sheet,area}=fitAbstract(printDoc);
       const actual=sheet.getBoundingClientRect(),bounds=area.getBoundingClientRect();
       if(actual.bottom>bounds.bottom+1||actual.right>bounds.right+1)throw new Error('Abstract passt nicht auf Seite 1');
       frame.contentWindow.addEventListener('afterprint',()=>frame.remove(),{once:true});
       frame.contentWindow.focus();frame.contentWindow.print();
-    }catch(error){frame?.remove();toast('PDF-Vorbereitung fehlgeschlagen. Bitte die App über ihre HTTPS-Adresse öffnen und erneut versuchen.');console.error(error);}
+    }catch(error){
+      frame?.remove();
+      console.warn('Separate Druckansicht nicht verfügbar',error);
+      if(document.body.classList.contains('has-dossier')&&practice())window.print();
+    }
   }
   function setupCanvas(){
     const img=document.querySelector('#painMap'), canvas=document.querySelector('#painCanvas'), wrap=document.querySelector('#painCanvasWrap'), ctx=canvas.getContext('2d'); let drawing=false,tool='pen',history=[];
     function size(){const rect=wrap.getBoundingClientRect(),ratio=devicePixelRatio||1;const old=state.drawing;canvas.width=Math.round(rect.width*ratio);canvas.height=Math.round(rect.height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);ctx.lineCap='round';ctx.lineJoin='round';if(old){const im=new Image();im.onload=()=>ctx.drawImage(im,0,0,rect.width,rect.height);im.src=old;}}
     if(img.complete)size();else img.onload=size;
     function pos(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
-    canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);history.push(canvas.toDataURL());if(history.length>12)history.shift();drawing=true;const [x,y]=pos(e);ctx.beginPath();ctx.moveTo(x,y)});
+    canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);history.push(canvas.toDataURL());if(history.length>12)history.shift();drawing=true;const [x,y]=pos(e);ctx.beginPath();ctx.moveTo(x,y);ctx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';ctx.strokeStyle='#c84d52';ctx.lineWidth=tool==='eraser'?24:4;ctx.lineTo(x+.01,y);ctx.stroke()});
     canvas.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const[x,y]=pos(e);ctx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';ctx.strokeStyle='#c84d52';ctx.lineWidth=tool==='eraser'?24:4;ctx.lineTo(x,y);ctx.stroke()});
-    const end=()=>{if(!drawing)return;drawing=false;ctx.closePath();state.drawing=canvas.toDataURL('image/png');saveState()};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+    const end=()=>{if(!drawing||!canvas.isConnected)return;drawing=false;ctx.closePath();state.drawing=canvas.toDataURL('image/png');saveState()};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
     app.querySelectorAll('[data-draw-tool]').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.drawTool;app.querySelectorAll('[data-draw-tool]').forEach(x=>x.classList.toggle('active',x===b))}));
-    app.querySelector('[data-action="undo-drawing"]').addEventListener('click',()=>{const prev=history.pop();ctx.clearRect(0,0,canvas.width,canvas.height);if(prev){const im=new Image();im.onload=()=>{ctx.drawImage(im,0,0,canvas.clientWidth,canvas.clientHeight);state.drawing=canvas.toDataURL();saveState()};im.src=prev}else{state.drawing='';saveState()}});
+    app.querySelector('[data-action="undo-drawing"]').addEventListener('click',()=>{if(!history.length)return;const prev=history.pop();ctx.clearRect(0,0,canvas.width,canvas.height);if(prev){const im=new Image();im.onload=()=>{ctx.drawImage(im,0,0,canvas.clientWidth,canvas.clientHeight);state.drawing=canvas.toDataURL();saveState()};im.src=prev}else{state.drawing='';saveState()}});
     app.querySelector('[data-action="clear-drawing"]').addEventListener('click',()=>{history.push(canvas.toDataURL());ctx.clearRect(0,0,canvas.width,canvas.height);state.drawing='';saveState()});
   }
   function exportJson(){const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`dctmd-${v('surname','fall')}-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(a.href);toast('Datensatz exportiert');}
-  function reset(){if(!confirm('Alle Eingaben dieses Falls auf diesem Gerät löschen?'))return;localStorage.removeItem(STORAGE_KEY);state={...emptyState,values:{}};patientNavigationOpen=false;caseMenu.close();if(drawer.open)closeDrawer();render();showSplash();}
 
-  document.addEventListener('input',e=>{
-    const key=e.target.dataset.key;if(!key)return;
-    if(e.target.dataset.numeric){
-      const decimal=e.target.dataset.numeric==='decimal';
-      let clean=e.target.value.replace(decimal?/[^0-9.,-]/g:/[^0-9]/g,'');
-      const negative=decimal&&clean.startsWith('-');clean=clean.replace(/-/g,'');
-      const parts=clean.split(/[.,]/);clean=decimal?parts[0]+(parts.length>1?'.'+parts.slice(1).join(''):''):clean;
-      clean=(negative?'-':'')+clean;e.target.value=clean;
-      const number=Number(clean),min=e.target.getAttribute('min'),max=e.target.getAttribute('max');
-      e.target.setCustomValidity(clean!==''&&((min!==null&&number<Number(min))||(max!==null&&number>Number(max)))?'Bitte einen Wert innerhalb des angegebenen Bereichs eintragen.':'');
+  function reset(){
+    if(!confirm('Alle Eingaben dieses Falls auf diesem Gerät löschen und einen neuen Patienten anlegen?'))return;
+    localStorage.removeItem(STORAGE_KEY);
+    state=fresh();caseMenu.close();closeDrawer();render();showSplash();
+  }
+  function validateNumber(field){
+    const value=field.value,n=Number(value),min=field.getAttribute('min'),max=field.getAttribute('max');
+    const invalid=!Number.isFinite(n)||(min!==null&&n<+min)||(max!==null&&n>+max);
+    field.setCustomValidity(value!==''&&invalid?(max!==null?`Bitte einen Wert von ${min} bis ${max} eingeben.`:'Bitte eine gültige Zahl eingeben.'):'');
+  }
+  app.addEventListener('input',e=>{
+    const f=e.target,key=f.dataset.key;
+    if(!key||(!practice()&&state.stage!=='patient'))return;
+    if(f.dataset.numeric){
+      f.value=f.value.replace(',','.');
+      validateNumber(f);
+    }else f.setCustomValidity('');
+    if(f.type==='checkbox'){
+      const fields=[...app.querySelectorAll(`input[data-key="${key}"]`)];
+      if(f.checked)for(const other of fields){
+        if(other===f)continue;
+        if(f.value==='none'||other.value==='none'||(f.value.startsWith('dd_')&&other.value.startsWith('dd_')))other.checked=false;
+      }
+      state.values[key]=fields.filter(field=>field.checked).map(field=>field.value);
+    }else state.values[key]=f.value;
+    for(const node of app.querySelectorAll('[data-when]')){
+      node.classList.toggle('hidden',!matches(node.dataset.when,node.dataset.values));
     }
-    if(e.target.type==='checkbox'){
-      if(e.target.closest('table')||key.includes('-')) state.values[key]=e.target.checked;
-      else {const set=new Set(Array.isArray(v(key,[]))?v(key,[]):[]);e.target.checked?set.add(e.target.value):set.delete(e.target.value);state.values[key]=[...set];}
-    } else state.values[key]=e.target.value;
     saveState();
+    if(key==='screenPain'){render();document.getElementById(f.id)?.focus({preventScroll:true});}
   });
-  document.addEventListener('change',e=>{if(e.target.matches('input[type=radio][data-key]')){state.values[e.target.dataset.key]=e.target.value;saveState();if(['sf1','sf3','sf5','sf6','sf8'].includes(e.target.dataset.key))render();}});
   document.addEventListener('click',e=>{
-    const button=e.target.closest('[data-action],[data-goto]');if(!button)return;const action=button.dataset.action;
-    if(button.dataset.goto){const destination=Number(button.dataset.goto);if(destination>=providerStart&&!state.providerUnlocked){openPasscode();return;}state.page=destination;saveState();render();if(drawer.open)closeDrawer();return;}
+    const button=e.target.closest('button');if(!button)return;
+    const action=button.dataset.action;
+    if(button.dataset.goto!==undefined){
+      const index=Number(button.dataset.goto);
+      if((state.stage==='patient'||practice()&&['review','clinic'].includes(state.stage))&&flow()[index]&&valid())move(state.stage,index);
+      return;
+    }
     if(action==='close-passcode'){passcodeDialog.close();return;}
+    if(action==='open-menu'){openDrawer();return;}
+    if(action==='close-menu'){closeDrawer();return;}
+    if(action==='next'){go(1);return;}
+    if(action==='back'){go(-1);return;}
+    if(action==='finish-branding'){document.querySelector('#brandingDialog').close();render();showSplash();return;}
+    if(state.stage==='patient'&&action==='interrupt'){closeDrawer();openPasscode();return;}
+    if(state.stage==='patient'&&button.dataset.clear){
+      const key=button.dataset.clear;
+      delete state.values[key];app.querySelectorAll(`[name="${key}"]`).forEach(f=>f.checked=false);saveState();return;
+    }
+    if(!practice())return;
+    if(action==='lock'){
+      unlocked=false;importAuthorized=false;closeDrawer();render();return;
+    }
+    if(['intake','clinic','review'].includes(action)){
+      if(valid()&&(action==='intake'||state.started))move(action);
+      return;
+    }
     if(action==='open-case-menu'){caseMenu.showModal();return;}
     if(action==='close-case-menu'){caseMenu.close();return;}
-    if(action==='toggle-patient-navigation'){patientNavigationOpen=!patientNavigationOpen;const position=drawer.scrollTop;render();drawer.scrollTop=position;document.querySelector('[data-action="toggle-patient-navigation"]')?.focus();return;}
-    if(action==='toggle-sign'){const input=document.getElementById(button.dataset.field);input.value=input.value.startsWith('-')?input.value.slice(1):'-'+input.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return;}
-    if(action==='finish-branding'){try{branding=branding||{logo:''};localStorage.setItem(BRAND_KEY,JSON.stringify(branding));document.querySelector('#brandingDialog').close();render();showSplash();}catch{document.querySelector('#brandingError').textContent='Das Logo konnte nicht gespeichert werden. Bitte eine kleinere Datei wählen.';}return;}
-    if(action==='back')go(-1);if(action==='next')go(1);if(action==='home'){state.page=0;saveState();render();}if(action==='unlock')openPasscode();if(action==='open-menu')openDrawer();if(action==='close-menu')closeDrawer();if(action==='export-json')openPasscode('export');if(action==='import-json')openPasscode('import');if(action==='reset')openPasscode('reset');if(action==='print')printDossier();
+    if(action==='export-json')openPasscode('export');
+    if(action==='import-json')openPasscode('import');
+    if(action==='reset')openPasscode('reset');
+    if(action==='print'&&state.stage==='clinic')printDossier();
+    if(action==='zoom')button.classList.toggle('large');
+    if(action==='toggle-sign'){
+      const input=document.getElementById(button.dataset.field);
+      input.value=input.value.startsWith('-')?input.value.slice(1):'-'+input.value;
+      input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();
+    }
+    if(button.hasAttribute('data-finding')){
+      const {key,finding}=button.dataset;
+      if(v(key)===finding)delete state.values[key];else state.values[key]=finding;
+      for(const b of button.parentElement.children)b.setAttribute('aria-pressed',String(v(key)===b.dataset.finding));
+      saveState();
+    }
   });
-  document.querySelector('#passcodeForm').addEventListener('submit',e=>{e.preventDefault();unlock(document.querySelector('#passcode').value)});
+  document.querySelector('#passcodeForm').addEventListener('submit',e=>{e.preventDefault();unlock(document.querySelector('#passcode').value);});
+  passcodeDialog.addEventListener('close',()=>{document.querySelector('#passcode').value='';});
   document.querySelector('#importFile').addEventListener('cancel',()=>{importAuthorized=false;});
-  document.querySelector('#importFile').addEventListener('change',async e=>{if(!importAuthorized){e.target.value='';return;}importAuthorized=false;if(!e.target.files?.length)return;try{const imported=JSON.parse(await e.target.files[0].text());state={...emptyState,...imported,values:imported.values||{},providerUnlocked:false};saveState();render();caseMenu.close();if(drawer.open)closeDrawer();toast('Datensatz geladen');}catch{toast('Datei konnte nicht geladen werden');}e.target.value='';});
+  document.querySelector('#importFile').addEventListener('change',async e=>{
+    if(!practice()||!importAuthorized||!e.target.files?.length)return;
+    importAuthorized=false;
+    try{
+      const data=parseCase(JSON.parse(await e.target.files[0].text()));
+      if(!practice()||!confirm('Den aktuellen Fall durch die geladene Datei ersetzen?'))return;
+      const previous=state;
+      state={...data,stage:'intake',page:0};
+      if(!saveState()){state=previous;return;}
+      caseMenu.close();closeDrawer();render();toast('Fall geladen. Bitte Stammdaten prüfen.');
+    }catch{toast('Datei konnte nicht geladen werden.');}
+    finally{e.target.value='';}
+  });
+  window.addEventListener('storage',e=>{
+    if(e.key!==STORAGE_KEY&&e.key!==null)return;
+    importAuthorized=false;
+    caseMenu.close();drawer.close();passcodeDialog.close();
+    load();render();
+  });
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted){caseMenu.close();drawer.close();passcodeDialog.close();load();render();}
+  });
   function showBranding(){if(branding?.logo)return;const preview=document.querySelector('#brandingPreview');preview.hidden=true;document.querySelector('#brandingError').textContent='';document.querySelector('#brandingDialog').showModal();}
   let splashTimer;
   function showSplash(){
@@ -430,7 +790,7 @@
     }catch{error.textContent='Diese Datei konnte nicht als Logo gespeichert werden. Bitte eine andere oder kleinere Bilddatei wählen.';}
     finally{URL.revokeObjectURL(url);event.target.value='';}
   });
-  render();
-  if(!branding?.logo)showBranding();
+  load();render();
+  if(!branding?.logo&&state.stage!=="patient"&&state.stage!=="returned")showBranding();
   if(branding?.logo)showSplash();
 })();

@@ -19,13 +19,14 @@
   <link rel="stylesheet" href="assets/motion/motion.css">
   <link rel="stylesheet" href="drawer.css">
   <link rel="stylesheet" href="dossier.css">
+  <link rel="stylesheet" href="print.css" media="print">
 </head>
 <body>
   <!-- Software workspace · white-link-blue · Funnel · clinical task flow. -->
   <a class="skip-link" href="#app">Zum Fragebogen</a>
 
   <div class="progress-shell" aria-label="Fortschritt">
-    <div class="progress-meta"><span id="sectionLabel">Patiententeil</span><span id="progressText">1 / 9</span></div>
+    <div class="progress-meta"><span id="sectionLabel">Praxispersonal</span><span id="progressText"></span></div>
     <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
   </div>
 
@@ -43,10 +44,10 @@
     <form method="dialog" class="dialog-card" id="passcodeForm">
       <button class="dialog-close" type="button" data-action="close-passcode" aria-label="Schließen">×</button>
       <div class="lock-icon">✦</div>
-      <p class="eyebrow">Behandlerbereich</p>
+      <p class="eyebrow">Praxisbereich</p>
       <h2>Zugriff geschützt</h2>
       <p>Bitte geben Sie den vierstelligen Praxiskode ein.</p>
-      <input id="passcode" class="passcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Praxiskode">
+      <input id="passcode" type="password" class="passcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Praxiskode">
       <p id="passcodeError" class="field-error" role="alert"></p>
       <button class="button primary full" value="default" type="submit">Entsperren</button>
     </form>
@@ -70,8 +71,10 @@
     <label class="logo-picker" for="brandingFile">Logo auswählen <span>PNG, JPEG oder WebP · bis 5 MB</span></label>
     <input id="brandingFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
     <p id="brandingError" class="field-error" role="alert"></p>
-    <button class="button primary full" type="button" data-action="finish-branding">Weiter zur Untersuchung</button>
+    <button class="button primary full" type="button" data-action="finish-branding">Weiter zur Aufnahme</button>
   </div></dialog>
+  <script src="instruments.js"></script>
+  <script src="scores.js"></script>
   <script src="app.js"></script>
   <script src="pwa.js"></script>
   <script type="module" src="assets/motion/motion.js"></script>

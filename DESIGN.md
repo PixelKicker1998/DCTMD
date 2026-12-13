@@ -1,12 +1,9 @@
-Software: DC/TMD clinical questionnaire for patients and clinical staff.
-Palette: white-link-blue, dealt by design-taste-frontend. White document surfaces and a blue action colour distinguish inputs from navigation. Funnel Display / Funnel Sans; platform fallback remains usable offline.
+# DC/TMD clinical questionnaire
 
-This is the working medical application, not its marketing website. Preserve the existing questionnaire, original pain drawing, passcode and data format. Marketing hero, full-screen decorative moments, shader effects, promotional copy and stock photographs are omitted because they obstruct the clinical workflow.
+The existing white document surfaces, blue selection borders, system font fallbacks, navigation drawer and fixed bottom actions apply to all three roles. Use the existing motion layer for brief hover and press feedback. Respect reduced motion.
 
-Layout: fixed 80px header; 264px workflow rail on desktop, 224px on compact tablets, compact step rail below 800px. Equal 48px content edges, 32px on tablet, 16px on phone. Single document sheet with ruled groups. Fixed bottom actions clear of content.
+The practice code opens intake. Staff verify the case before handing over the device. Patient navigation only covers the assigned instruments. The clinical view has its own steps and a read-only view of the patient answers. Unlock state is transient.
 
-Interaction: patient and clinician steps share a navigation system; clinician steps never appear before unlock. Current step is explicit and keyboard accessible. Blue selection borders, visible focus, native form fields and a 54px input target. The original drawing remains undistorted. Scores and report keep their existing behavior.
+Keep native date fields, large touch targets, decimal keyboards and the original undistorted pain drawing. In clinical matrices the selected answer must be explicit. Tapping the selection again clears it. Small screens stack labeled findings vertically.
 
-Voice: factual German, patient instructions in Sie form, clinical terminology in the clinician flow. No invented measurements or promises.
-
-Motion: short hover and press feedback from the skill's motion layer. No time-based decorative animation during data entry. Reduced-motion mode rests.
+Keep wording in German with Sie for patient instructions and the clinical terminology of the provided forms for examiners. Preserve the A4 summary and the complete answer ledger. The two diagnostic flowcharts are reference material for clinicians.

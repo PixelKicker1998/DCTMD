@@ -37,21 +37,34 @@ Das Logo ist eine lokale Geräteeinstellung und wird nicht auf GitHub hochgelade
 
 Mit hinterlegtem Logo erscheint beim App-Start und nach dem Anlegen eines neuen Falls ein kurzer Logo-Splash, der automatisch ausblendet. Ohne Logo wird kein leerer Splash angezeigt. Die Einstellung „Bewegung reduzieren“ wird berücksichtigt.
 
-## Fragebogen und Dossier
+## Aufnahme und Übergabe
 
-Der Patiententeil umfasst neun Abschnitte. Der Behandlerbereich sowie das Speichern und Laden von Fällen verlangen den Praxiskode 1402.
+Der Praxiskode **1402** öffnet die Aufnahme. Die App führt jeweils einen lokalen Fall. Bei einer anderen Person zuerst „Fallmanagement“ öffnen, den bisherigen Fall bei Bedarf als JSON sichern und „Neuen Fall beginnen“ wählen. Stammdatenänderungen in einem laufenden Fall behalten die Antworten und Befunde bei.
 
-Nach dem Entsperren enthält die Seitenleiste „Patienteneingaben“ zum Ein- und Ausblenden der bisherigen Patientenabschnitte. Diese können während der Untersuchung erneut geöffnet werden; „Zur Untersuchung“ führt zurück in den Behandlerbereich. Die Fallaktionen liegen im separaten Popup „Fallmanagement“ neben der Seitenleiste und behalten ihre Codeabfrage bei.
+1. Das Personal erfasst Nachname, Vorname, Geburtsdatum und Aufnahmedatum. Geburtsort und Geschlecht sind optional. Das Aufnahmedatum ist mit dem lokalen Tagesdatum vorbelegt.
+2. Unter „Fragebogen auswählen“ stehen „Beide Bögen“ (Voreinstellung), „CMD-Screening“ und „DC/TMD mit Achse II“ zur Wahl.
+3. „Patient anlegen“ speichert die Aufnahme und zeigt die Kontrollansicht. Namen und Geburtsdatum abgleichen. Erst nach „An Patient übergeben“ das Gerät weitergeben.
+4. Im Patiententeil sind ausschließlich die freigegebenen Fragen und die eigenen Antworten zugänglich. Ein Neuladen setzt einen laufenden Patientenbogen fort. Über das Seitenmenü kann das Team die Eingabe mit dem Code unterbrechen.
+5. „Antworten prüfen“ zeigt auch optionale offene Felder. Nach „Abgeben“ ist die Rückkehr zu den Antworten gesperrt. Der Code öffnet die Untersuchung. Der freigeschaltete Praxiszugriff wird weder gespeichert noch exportiert.
+6. „Patienteneingaben“ öffnet die Antworten schreibgeschützt. „Zur Untersuchung“ führt zum letzten Untersuchungsabschnitt zurück. Für Korrekturen durch den Patienten erneut über „Stammdaten und Übergabe“ freigeben. Vor dem Verlassen des Geräts im Menü „Praxisbereich sperren“ wählen.
 
-Die A4-Druckvorlage beginnt mit einem einseitigen Abstract: Scores, Radarprofil, Schmerzzeichnung, Funktionsmaße, Beschwerden und Diagnosen. Auf der folgenden Seite beginnt „Explizite Antworten“ mit den Eingaben des Patienten- und Untersucherbogens. Leere Felder sind ausgewiesen, gespeicherte Antworten ausgeblendeter Folgefragen bleiben nachvollziehbar. Im Druckdialog A4 bei 100 % verwenden und Browser-Kopf- und Fußzeilen ausschalten.
+## Fragebögen und Auswertung
 
-Der PDF-Knopf erstellt eine separate Druckansicht, lädt deren Bilder vollständig und misst den Abstract. Dieser wird bei Bedarf proportional in den ersten A4-Druckbereich eingepasst; es werden keine Abstract-Inhalte abgeschnitten. Danach beginnt das Antwortprotokoll auf einer neuen Seite. Frage-Antwort-Blöcke ersetzen die Tabelle, klinische Einzelbefunde werden je Region mit beschrifteten Ja-/Nein-/Offen-Feldern zusammengefasst. Auch bei Skalierung enthält der Anhang die vollständigen Angaben in normaler Textgröße.
+Bei reinem Screening endet der Bogen nach verneinter Einstiegsfrage mit der Abgabe. Bei „Beide Bögen“ entfallen dann nur die weiteren Screeningfragen. Die ausführliche Untersuchung bleibt auch bei schmerzfreien Beschwerden verfügbar. GCPS und Schmerzzeichnung werden im kombinierten Ablauf einmal erhoben. Die vier PHQ-4-Antworten stammen dann aus den ersten beiden Fragen von PHQ-9 und GAD-7.
 
-Numerische Skalen im Antwortprotokoll und die Scores im Abstract besitzen Zehn-Segment-Balken plus exakten Zahlenwert. PHQ-Einzelwerte bleiben dabei auf ihre Originalskala von 0 bis 3 bezogen; die Balken sind proportional normiert. Nicht beantwortete Skalen erhalten keinen Null-Balken. Redundante „Antwort“-Beschriftungen entfallen.
+Die Patientenseiten enthalten den Würzburger Screeningbogen, allgemeine Fragen 1–21, SF 1–14, PHQ-9, GAD-7, PHQ-15, OBC, JFLS-20, PCS, PSS-10, OHIP-G 14, GCPS v2 und die Schmerzzeichnung. Symptomfragebogen und Schmerzzeichnung stammen vom International RDC/TMD Consortium Network, die GCPS von M. Von Korff, die deutsche DC/TMD-Übersetzung von A. Asendorf, L. Eberhard und O. Schierz (12/2018). GAD-7 nach Spitzer, Kroenke und Williams, deutsche Übersetzung nach Löwe et al., Pfizer. PSS nach Cohen et al., OHIP-G 14 nach IDZ (2005). Die Fragestellungen sind für die Bildschirmdarstellung teils sprachlich gekürzt.
 
-Der PHQ-4-Gesamtwert im Abstract besitzt zwölf Segmente, genau eines je Punkt. Wiederkehrende Befunde aus Bewegungsuntersuchung, Geräuschen und Palpation werden im Antwortprotokoll als Kreuztabellen je Seite und Untersuchungsart dargestellt: Regionen/Befunde in den Zeilen, Antwortkriterien in den Spalten. Ja, Nein und nicht beantwortet („Offen“) bleiben ausdrücklich unterscheidbar. Auf kleinen Bildschirmen können die Tabellen horizontal gescrollt werden; im PDF passen sie in die Seitenbreite.
+Für FUA 1–12, TWES 2.0 und die Diagnosen ist der Untersucher zuständig. In den Befundtabellen setzt N ein Nein und J ein Ja. Erneutes Antippen derselben Wahl entfernt sie wieder. Ein Strich bezeichnet ein nicht vorgesehenes Feld. Die UKW-Flussdiagramme (12/18) sind unter „Diagnosen Achse I“ offline verfügbar. Antippen vergrößert die Ansicht. Die Diagnosen werden manuell dokumentiert.
 
-Texteingaben verwenden die normale Tastatur, Zählwerte den Ziffernblock und Millimeterwerte die Dezimaltastatur. Dezimalkommas werden für die Berechnung in Punkte umgewandelt. Messwerte, die negativ sein können, besitzen eine Vorzeichen-Taste. Datumseingaben verwenden die native Datumsauswahl. Die konkrete Tastaturdarstellung wird vom Betriebssystem bestimmt.
+- Die beiden Screeningwerte verwenden A bis C.a und A bis C.d mit Grenzwerten 2 und 3. Fehlende Antworten werden bei Summenskalen nicht mit null aufgefüllt.
+- Das Achse-II-Profil folgt den Bereichen des FUA-Auswertungsblatts. Die PCS hat rechnerisch 52 mögliche Punkte aus 13 Items, auch wenn die abgebildete Skala bei 50 endet. Der PSS-10-Bogen speichert 1–5. Das Profil verwendet 0–4 je Antwort mit Umkehrung der Items 4, 5, 7 und 8. Die beiden Rohsummen bleiben sichtbar.
+- Der globale JFLS-20-Wert ist der Mittelwert der drei Teilskalen Kauen, Mobilität und Kommunikation. Höchstens 2, 1 bzw. 2 fehlende Antworten sind zulässig. Siehe [DC/TMD Scoring Manual, JFLS und OBC](https://ubwp.buffalo.edu/rdc-tmdinternational/wp-content/uploads/sites/58/2017/01/DC-TMD-Self-report-Instrument-Scoring-Manual_2017_01_09.pdf#page=8).
+- Bei positiver Antwort auf PHQ-9-Frage 9 erscheint nach Freischaltung ein hervorgehobener Hinweis für das Team, auch bei unvollständiger Summe. Es erfolgt keine externe Benachrichtigung. Siehe [VA/DoD-Leitlinie, Anhang I](https://www.healthquality.va.gov/HEALTHQUALITY/guidelines/MH/mdd/VADODMDDCPGFinal508.pdf#page=130).
+
+Das PDF-Dossier enthält eine auf die erste A4-Seite eingepasste Zusammenfassung mit Radarprofil, Schmerzzeichnung und Scores. Das Antwortprotokoll enthält die Stammdaten, ausgewählten Patientenbögen und klinischen Befunde. Verdeckte Folgeantworten bleiben gekennzeichnet. Ältere JSON-Fälle werden zur Prüfung in der Aufnahme geöffnet. Frühere SF 5–7 werden SF 8–10 zugeordnet. Abweichende Altfelder bleiben unter „Weitere gespeicherte Angaben“ erhalten. Vorhandene Befunde und Zuordnungen vor Übernahme prüfen.
+
+Die automatischen Prüfungen laufen ab dem Projektordner mit `node tests/verify.cjs` und `node tests/offline.cjs`. Vor dem Praxiseinsatz sind Abgleich, Freigabe und klinische Validierung durch das verantwortliche Team erforderlich.
+
 
 ## Lokale Daten
 
