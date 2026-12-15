@@ -165,16 +165,25 @@ html{overscroll-behavior:none}body{overscroll-behavior-y:none;-webkit-tap-highli
 .flow-tabs button{padding:10px 24px;min-height:44px;background:white;border:1px solid #bdc9d8;border-radius:7px;cursor:pointer}
 .flow-tabs [aria-pressed=true]{color:white;background:#1943b6;border-color:#1943b6}
 .flow-legend{font-size:13px;margin:12px 0;color:#374861;gap:12px 22px}
-.flow-legend span:before{display:inline-block;content:'';width:22px;border-top:3px solid #0857d4;margin:0 6px 3px 0}
-.flow-legend span:nth-child(2):before{border-top:3px dashed #a86005}
-.flow-legend span:last-child:before{border-color:#007660}
+.flow-legend span:before{display:inline-block;content:'';width:22px;border-top:3px solid #074cc4;margin:0 6px 3px 0}
+.flow-legend span:nth-child(2):before{border-top:3px dashed #a55300}
+.flow-legend span:nth-child(3):before{border-color:#006852}
+.flow-legend span:last-child:before{content:'✓';width:1.28em;height:1.28em;line-height:1.28em;border:0;border-radius:50%;background:#172c50;color:white;font-weight:700;text-align:center;margin:0 6px 0 0}
 .dx-hint{background:#f1f6ff;padding:14px 18px;border-radius:8px;justify-content:space-between;margin-bottom:20px}
 .dx-hint div{flex:1 1 270px}.dx-hint strong{font-size:14px;color:#234991}
 .dx-hint p{margin:5px 0 0}.dx-hint button{min-height:44px;color:#1943b6;background:white}
 .dx-hint button:disabled{color:#2c6355}
 #unassigned:empty{display:none}
-.trace-page{display:none}
-.profile-row{display:grid;align-items:center;grid-template-columns:30% 1fr 14% 21%;gap:16px;padding:9px 0;border-bottom:1px solid #e0e6f0;font-size:14px;font-variant-numeric:tabular-nums}
+.module-picker .choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.module-picker .choice label{justify-content:center;text-align:center;padding-inline:5px}
+.trace-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.trace-pair figure{display:grid;grid-template-rows:1fr auto;margin:0;min-width:0}
+.dossier-profile .radar-label{font-size:16px}
+.trace-pair figcaption{font-size:14px;line-height:1.4;color:#344865;margin-bottom:6px}
+@media screen and (max-width:760px){.trace-pair{grid-template-columns:1fr}}
+@media screen and (max-width:480px){.module-picker .choice-grid{grid-template-columns:1fr}}
+
+.profile-row{display:grid;align-items:center;grid-template-columns:30% 1fr 22% 19%;gap:16px;padding:9px 0;border-bottom:1px solid #e0e6f0;font-size:14px;font-variant-numeric:tabular-nums}
 .profile-row strong{text-align:right;font-weight:600}
 .profile-row small,.profile-row>span:last-child{font-size:.92em;color:#485e79;font-weight:400}
 .meter{display:block;background:#e1e9f4;height:9px;border-radius:3px;overflow:hidden}
@@ -184,7 +193,14 @@ html{overscroll-behavior:none}body{overscroll-behavior-y:none;-webkit-tap-highli
 .diagnosis-summary b{color:#1943b6;font-weight:600}
 .abstract-sheet .dossier-scores strong{margin-bottom:8px}
 .dossier-scores .segmented-score{margin:8px 0}
-.abstract-details .dossier-drawing{height:216px}
+.abstract-details .dossier-drawing{height:min(346px,76vw)}
+.summary-drawing .dossier-note{text-align:center}
+@media screen and (min-width:761px){
+ .abstract-sheet .profile-row{padding:6px 0}
+ .abstract-sheet h3{margin:16px 0 8px}
+ .abstract-sheet .result-row{padding:7px 0}
+ .abstract-sheet .dossier-scores{margin:10px 0 16px}
+}
 .dossier-profile{break-inside:avoid}
 @media screen and (max-width:700px){
  .profile-row{grid-template-columns:1fr auto;gap:6px 12px}
@@ -196,4 +212,18 @@ html{overscroll-behavior:none}body{overscroll-behavior-y:none;-webkit-tap-highli
  .abstract-sheet .diagnosis-summary{grid-template-columns:1fr}
  .dossier-profile .radar{max-width:100%}
 }
+
+
+#passcodeForm label{display:block;color:#344865;font-size:14px;font-weight:550;margin-top:14px}
+#passcodeForm .passcode{height:52px;margin:6px 0 0;padding-left:.42em}
+#passcodeForm .field-error{margin:8px 0}
+#passcodeForm [hidden]{display:none}
+.report-modules{padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;color:#42516a}
+.report-modules>div{display:flex;flex-wrap:wrap;gap:6px 24px}
+.report-modules b{font-weight:600;color:#1943b6}
+.report-modules small{display:block;font-size:.88em;margin-top:5px;line-height:1.45}
+.profile-row.obc-subscore>span:first-child{padding-left:12px;border-left:2px solid #b1c7ed;color:#405472}
+.profile-drawing .dossier-drawing{height:min(450px,70vw)}
+.profile-drawing .dossier-note{text-align:center}
+@media screen and (max-width:760px){.dossier-actions .button{width:100%;white-space:normal}}
 

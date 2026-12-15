@@ -27,7 +27,11 @@ Die App startet direkt aus dem Cache, auch wenn eine Verbindung nur hängt. Neue
 
 Ein direktes Öffnen der HTML-Datei über file:// ist zur Ansicht möglich, unterstützt aber keine PWA-Installation. Die App registriert den Service Worker ausschließlich über HTTPS.
 
-## Praxislogo
+## Praxiscode und Praxislogo
+
+Beim ersten Start legt das Praxisteam einen vierstelligen Code fest und wiederholt ihn zur Bestätigung. Auch eine führende Null ist möglich. Wenn bereits ein lokaler Fall aus der bisherigen Version vorliegt, wird zur Umstellung einmalig der bisherige Praxiscode verlangt. Bei einer laufenden Patienteneingabe erfolgt diese Einrichtung erst beim nächsten Zugang zum Praxisbereich.
+
+Der Code gilt für alle Fälle im jeweiligen Browserprofil unter derselben Adresse. Beim Anlegen eines neuen Falls bleibt er erhalten. Die App speichert getrennt vom Fall einen zufälligen Salt und einen Prüfwert mit PBKDF2-HMAC-SHA-256 und 600.000 Iterationen. Der Code lässt sich nicht in der App anzeigen. Bitte für das Praxisteam sicher hinterlegen. Die Prüfung benötigt eine Umgebung mit Web Crypto, etwa die installierte PWA oder die HTTPS-Seite. Sie funktioniert auch offline.
 
 Wenn auf dem Gerät kein gültiges Logo hinterlegt ist, erscheint beim Start die Logoauswahl. Unterstützt werden PNG, JPEG oder WebP bis 5 MB; das Bild wird vor dem lokalen Speichern verkleinert. Das Logo erscheint in der App und im PDF-Dossier.
 
@@ -39,26 +43,30 @@ Mit hinterlegtem Logo erscheint beim App-Start und nach dem Anlegen eines neuen 
 
 ## Aufnahme und Übergabe
 
-Der Praxiskode **1402** öffnet die Aufnahme. Die App führt jeweils einen lokalen Fall. Bei einer anderen Person zuerst „Fallmanagement“ öffnen, den bisherigen Fall bei Bedarf als JSON sichern und „Neuen Fall beginnen“ wählen. Stammdatenänderungen in einem laufenden Fall behalten die Antworten und Befunde bei.
+Der bei der Einrichtung gewählte Praxiscode öffnet die Aufnahme. Die App führt jeweils einen lokalen Fall. Bei einer anderen Person zuerst „Fallmanagement“ öffnen, den bisherigen Fall bei Bedarf als JSON sichern und „Neuen Fall beginnen“ wählen. Stammdatenänderungen in einem laufenden Fall behalten die Antworten und Befunde bei.
 
-1. Das Personal erfasst Nachname, Vorname, Geburtsdatum und Aufnahmedatum. Geburtsort und Geschlecht sind optional. Das Aufnahmedatum ist mit dem lokalen Tagesdatum vorbelegt.
-2. Unter „Fragebogen auswählen“ stehen „Beide Bögen“ (Voreinstellung), „CMD-Screening“ und „DC/TMD mit Achse II“ zur Wahl.
+1. Unter „Fragebögen auswählen“ markiert das Personal mindestens eines der drei Module Screening, FUA und Achse II. Alle sieben Kombinationen sind möglich. Eine spätere Änderung bewahrt die Eingaben im Fall und im JSON-Export. Die Auswertung zeigt nur die gewählten Module.
+2. Das Personal erfasst Nachname, Vorname, Geburtsdatum und Aufnahmedatum. Geburtsort und Geschlecht sind optional. Das Aufnahmedatum ist mit dem lokalen Tagesdatum vorbelegt.
 3. „Patient anlegen“ speichert die Aufnahme und zeigt die Kontrollansicht. Namen und Geburtsdatum abgleichen. Erst nach „An Patient übergeben“ das Gerät weitergeben.
 4. Im Patiententeil sind ausschließlich die freigegebenen Fragen und die eigenen Antworten zugänglich. Ein Neuladen setzt einen laufenden Patientenbogen fort. Über das Seitenmenü kann das Team die Eingabe mit dem Code unterbrechen.
-5. „Antworten prüfen“ zeigt auch optionale offene Felder. Nach „Abgeben“ ist die Rückkehr zu den Antworten gesperrt. Der Code öffnet die Untersuchung. Der freigeschaltete Praxiszugriff wird weder gespeichert noch exportiert.
+5. „Antworten prüfen“ zeigt auch optionale offene Felder. Nach „Abgeben“ ist die Rückkehr zu den Antworten gesperrt. Der Code öffnet die Untersuchung oder bei abgewählter FUA direkt die Auswertung. Der freigeschaltete Praxiszugriff wird weder gespeichert noch exportiert.
 6. „Patienteneingaben“ öffnet die Antworten schreibgeschützt. „Zur Untersuchung“ führt zum letzten Untersuchungsabschnitt zurück. Für Korrekturen durch den Patienten erneut über „Stammdaten und Übergabe“ freigeben. Vor dem Verlassen des Geräts im Menü „Praxisbereich sperren“ wählen.
 
 ## Fragebögen und Auswertung
 
-Bei reinem Screening endet der Bogen nach verneinter Einstiegsfrage mit der Abgabe. Bei „Beide Bögen“ entfallen dann nur die weiteren Screeningfragen. Die ausführliche Untersuchung bleibt auch bei schmerzfreien Beschwerden verfügbar. GCPS und Schmerzzeichnung werden im kombinierten Ablauf einmal erhoben. Die vier PHQ-4-Antworten stammen dann aus den ersten beiden Fragen von PHQ-9 und GAD-7.
+- **Screening** beginnt mit der Schmerzfrage. Bei Ja folgen Würzburger CMD-Screening, allgemeine Fragen 1–21, bisherige Behandlung und PHQ-4. Bei Nein endet nur dieses Modul. Weitere gewählte Module bleiben zugänglich.
+- **FUA** umfasst die Patientenfragen SF 1–14 und anschließend die klinische Untersuchung einschließlich Diagnosen und Flussdiagrammen.
+- **Achse II** umfasst PHQ-9, GAD-7, PHQ-15, OBC, JFLS-20, PCS, PSS-10 und OHIP-G 14. Bei gewählter Achse II stammen die vier PHQ-4-Antworten aus den ersten beiden Fragen von PHQ-9 und GAD-7.
 
-Die Patientenseiten enthalten den Würzburger Screeningbogen, allgemeine Fragen 1–21, SF 1–14, PHQ-9, GAD-7, PHQ-15, OBC, JFLS-20, PCS, PSS-10, OHIP-G 14, GCPS v2 und die Schmerzzeichnung. Symptomfragebogen und Schmerzzeichnung stammen vom International RDC/TMD Consortium Network, die GCPS von M. Von Korff, die deutsche DC/TMD-Übersetzung von A. Asendorf, L. Eberhard und O. Schierz (12/2018). GAD-7 nach Spitzer, Kroenke und Williams, deutsche Übersetzung nach Löwe et al., Pfizer. PSS nach Cohen et al., OHIP-G 14 nach IDZ (2005). Die Fragestellungen sind für die Bildschirmdarstellung teils sprachlich gekürzt.
+GCPS v2 und Schmerzzeichnung erscheinen einmal, wenn die Screeningfrage bejaht wurde oder Achse II gewählt ist.
+
+Symptomfragebogen und Schmerzzeichnung stammen vom International RDC/TMD Consortium Network, die GCPS von M. Von Korff, die deutsche DC/TMD-Übersetzung von A. Asendorf, L. Eberhard und O. Schierz (12/2018). GAD-7 nach Spitzer, Kroenke und Williams, deutsche Übersetzung nach Löwe et al., Pfizer. PSS nach Cohen et al., OHIP-G 14 nach IDZ (2005). Die Fragestellungen sind für die Bildschirmdarstellung teils sprachlich gekürzt.
 
 Für FUA 1–12, TWES 2.0 und die Diagnosen ist der Untersucher zuständig. In den Befundtabellen setzt N ein Nein und J ein Ja. Erneutes Antippen derselben Wahl entfernt sie wieder. Ein Strich bezeichnet ein nicht vorgesehenes Feld. Die UKW-Flussdiagramme (12/18) sind unter „Diagnosen Achse I“ offline verfügbar. Antippen vergrößert die Ansicht. Bei numerischen Skalen und Häufigkeitsangaben hebt ein zweites Antippen die Auswahl auf.
 
 ### Vorschläge und Entscheidungswege
 
-Im vollständigen DC/TMD-Bogen werden die Wege der beiden Würzburger Flussdiagramme für rechts und links unabhängig dargestellt. Blau zeigt den durchlaufenen Weg, eine gestrichelte Markierung eine offene Entscheidung und Grün einen Vorschlag. Die Tabelle unter jedem Diagramm nennt die zugrunde liegenden Kriterien. Der reine Screeningbogen verwendet keine automatische Diagnostik.
+Bei ausgewählter FUA werden die Wege der beiden Würzburger Flussdiagramme für rechts und links unabhängig dargestellt. Blaue Linien mit Ja und Nein zeigen den durchlaufenen Weg. Ausgelassene Zweige sind abgeblendet. Orange gestrichelte Rahmen markieren offene Entscheidungen, grüne Endpunkte die automatischen Vorschläge. Ein Häkchen kennzeichnet die Auswahl des Behandlers, sofern sie einem Endpunkt und einer Seite zugeordnet werden kann. Die vollständige Auswahl steht auf Seite 1. Manuelle Änderungen lassen den ermittelten Entscheidungsweg unverändert. Die Tabelle unter jedem Diagramm nennt die zugrunde liegenden Kriterien. Der reine Screeningbogen verwendet keine automatische Diagnostik.
 
 Bei Bedarf ergänzt der Untersucher die Seitenzuordnung früherer oder intermittierender Klemmen, die Palpationsdauer und die Beurteilung anderer Kopfschmerzursachen. Eine unbekannte Seite wird keinem Gelenk zugeschrieben. Für die passive Öffnung wird der vorzeichenbehaftete Overbite addiert. Eine ausdrücklich unterbrochene Messung wird hierfür nicht verwendet. Zum Abgleich der Kriterien siehe [DC/TMD, Schiffman et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC4478082/).
 
@@ -66,10 +74,19 @@ Bei Bedarf ergänzt der Untersucher die Seitenzuordnung früherer oder intermitt
 
 - Die beiden Screeningwerte verwenden A bis C.a und A bis C.d mit Grenzwerten 2 und 3. Fehlende Antworten werden bei Summenskalen nicht mit null aufgefüllt.
 - Das Achse-II-Profil folgt den Bereichen des FUA-Auswertungsblatts. Die PCS hat rechnerisch 52 mögliche Punkte aus 13 Items, auch wenn die abgebildete Skala bei 50 endet. Der PSS-10-Bogen speichert 1–5. Das Profil verwendet 0–4 je Antwort mit Umkehrung der Items 4, 5, 7 und 8. Die beiden Rohsummen bleiben sichtbar.
-- Der globale JFLS-20-Wert ist der Mittelwert der drei Teilskalen Kauen, Mobilität und Kommunikation. Höchstens 2, 1 bzw. 2 fehlende Antworten sind zulässig. Siehe [DC/TMD Scoring Manual, JFLS und OBC](https://ubwp.buffalo.edu/rdc-tmdinternational/wp-content/uploads/sites/58/2017/01/DC-TMD-Self-report-Instrument-Scoring-Manual_2017_01_09.pdf#page=8).
+- Der globale JFLS-20-Wert ist der Mittelwert der drei Teilskalen Kauen, Mobilität und Kommunikation. Höchstens 2, 1 bzw. 2 fehlende Antworten sind zulässig. Die Balken beruhen auf den ungerundeten Werten. Neben der ganzen Zahl steht der Mittelwert in Klammern. Bei periodischen Werten kennzeichnen Auslassungspunkte die begrenzte Anzeige. Siehe [DC/TMD Scoring Manual, JFLS und OBC](https://ubwp.buffalo.edu/rdc-tmdinternational/wp-content/uploads/sites/58/2017/01/DC-TMD-Self-report-Instrument-Scoring-Manual_2017_01_09.pdf#page=8).
+- **OBC** summiert Fragen 1–21 mit jeweils 0–4 Punkten zu einem Gesamtwert von 0–84. Als zusätzliche praxisinterne Unterscores erscheinen „Schlafbruxismus“ aus Fragen 1–2 (0–8) und „Wachbruxismus“ aus Fragen 3–21 (0–76). Jede Summe erfordert alle zugehörigen Angaben. Fehlt beispielsweise Frage 2, bleiben Gesamtwert und Schlafwert offen. Der Wachwert kann trotzdem berechnet werden. Der [OBC-Fragebogen](https://www.aadsm.org/docs/Oral-Behavior-Checklist.pdf#page=1) erfasst auch die Schlafposition und weitere orale Gewohnheiten. Die Unterscores allein erlauben keine Bruxismusdiagnose.
 - Bei positiver Antwort auf PHQ-9-Frage 9 erscheint nach Freischaltung ein hervorgehobener Hinweis für das Team, auch bei unvollständiger Summe. Es erfolgt keine externe Benachrichtigung. Siehe [VA/DoD-Leitlinie, Anhang I](https://www.healthquality.va.gov/HEALTHQUALITY/guidelines/MH/mdd/VADODMDDCPGFinal508.pdf#page=130).
 
-Das PDF-Dossier enthält eine auf die erste A4-Seite eingepasste Zusammenfassung mit Diagnosen, Balkenprofil, Schmerzzeichnung und Funktionsmaßen. Vorschläge erscheinen auf der ersten Seite nur bei noch unbearbeiteter Diagnosegruppe und sind gekennzeichnet. Das Radarprofil folgt im Anhang. Bei ausführlichen Bögen stehen die markierten Entscheidungswege für beide Seiten am Ende des Dossiers. Das Antwortprotokoll enthält die Stammdaten, ausgewählten Patientenbögen und klinischen Befunde. Verdeckte Folgeantworten bleiben gekennzeichnet. Ältere JSON-Fälle werden zur Prüfung in der Aufnahme geöffnet. Frühere SF 5–7 werden SF 8–10 zugeordnet. Abweichende Altfelder bleiben unter „Weitere gespeicherte Angaben“ erhalten. Vorhandene Befunde und Zuordnungen vor Übernahme prüfen.
+## Berichte und Fallexport
+
+- **CMD-Kurzbericht · PDF** enthält die Zusammenfassung und die zweite Übersichtsseite ohne Antwortprotokoll. Bei FUA erscheinen die markierten Flussdiagramme mit automatischen Vorschlägen für rechts und links auf Seite 2. Die Behandlerauswahl steht auf Seite 1. Bei fehlender Auswahl sind Vorschläge gekennzeichnet. Ohne FUA zeigt Seite 2 Radarprofil und Schmerzzeichnung. Bei reinem Screening mit verneinter Einstiegsfrage genügt die erste Seite.
+- **Ausführlicher Bericht · PDF** ergänzt die Übersichtsseiten um Stammdaten und alle Antworten und Befunde der ausgewählten Module. Verdeckte Folgeantworten sind gekennzeichnet.
+- **Fall speichern · JSON** exportiert weiterhin den vollständigen Fall einschließlich früherer Angaben zu abgewählten Modulen. Der Praxiscode, sein Prüfwert und das Praxislogo gehören zu den Geräteeinstellungen und sind in der Datei nicht enthalten.
+
+Der Kopf der Übersichtsseiten und des Antwortprotokolls nennt die gewählten Module mit dem Status „offen“, „teilweise“ oder „ausgefüllt“. Darunter stehen die Fragebögen, zu denen Antworten vorliegen. Grundlage sind die eingeblendeten Felder des jeweiligen Moduls einschließlich der gemeinsamen Fragen. Die Schmerzzeichnung zählt nicht als Pflichtangabe. Der Status beschreibt den Eingabestand und ist keine klinische Freigabe.
+
+Ältere JSON-Fälle werden zur Prüfung in der Aufnahme geöffnet. Frühere SF 5–7 werden SF 8–10 zugeordnet. Frühere „Beide Bögen“ entsprechen allen drei Modulen, „DC/TMD mit Achse II“ entspricht FUA und Achse II. Die allgemeinen Fragen 1–21 gehören jetzt zum Screening. Ältere Angaben bleiben im gespeicherten Fall erhalten. Vorhandene Befunde und Zuordnungen vor Übernahme prüfen.
 
 Die automatischen Prüfungen laufen ab dem Projektordner mit `node tests/verify.cjs`, `node tests/diagnosis.cjs` und `node tests/offline.cjs`. Vor dem Praxiseinsatz sind Abgleich, Freigabe und klinische Validierung durch das verantwortliche Team erforderlich.
 
@@ -78,6 +95,6 @@ Die automatischen Prüfungen laufen ab dem Projektordner mit `node tests/verify.
 
 GitHub Pages stellt ausschließlich die App-Dateien bereit. Patienteneingaben und Praxislogo werden im lokalen Browserspeicher abgelegt und von der Anwendung nicht an GitHub gesendet.
 
-Beim Wechsel von einer lokalen Datei, einer bisherigen lokalen Adresse oder einer anderen Domain zur GitHub-Pages-Adresse wird ein anderer Speicherbereich verwendet. Bestehende Fälle vorher als JSON exportieren und an der neuen Adresse importieren. Das Logo dort einmalig auswählen. Löschen von Website-Daten entfernt auch die lokal gespeicherten Angaben und das Logo.
+Beim Wechsel von einer lokalen Datei, einer bisherigen lokalen Adresse oder einer anderen Domain zur GitHub-Pages-Adresse wird ein anderer Speicherbereich verwendet. Bestehende Fälle vorher als JSON exportieren und an der neuen Adresse importieren. Dort Praxiscode und Logo neu einrichten. Löschen der Website-Daten entfernt auch den lokalen Fall, den Codeprüfwert und das Logo.
 
-Der im JavaScript hinterlegte Praxiskode ist eine Bedienbarriere, keine serverseitige Authentifizierung. Medizinische Auswertungen und Diagnosen sind fachlich zu prüfen.
+Der Praxiscode sperrt die Bedienoberfläche. Er verschlüsselt weder die im Browser gespeicherten Falldaten noch die exportierten Dateien. Geräte und Exporte entsprechend schützen. Medizinische Auswertungen und Diagnosen sind fachlich zu prüfen.

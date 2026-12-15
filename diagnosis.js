@@ -13,7 +13,7 @@ function diagnosticPaths(values){
   };
   const sides=['R','L'];
   const result={groups:{diagnoses:[],diagnosisJointR:[],diagnosisJointL:[]},sides:{},opening:null,unassigned:null};
-  if(values.protocol==='screen')return result;
+  if(Array.isArray(values.modules)?!values.modules.includes('fua'):values.protocol==='screen')return result;
   const activities=k=>any(...[...'abcd'].map(c=>read(k+c)));
   const pain=read('sf1')===true?
     (values.sf3==='none'?false:['constant','intermittent'].includes(values.sf3)?activities('sf4'):null):read('sf1');
@@ -141,8 +141,8 @@ const flowGeometry=[
     site:[329,324,298,43,'477,367 477,389','627,345 724,345 724,376 820,376'],
     muscle:[203,397,244,126,'255,523 255,784','447,460 531,460 531,553'],
     five:[402,553,258,44,'531,597 531,612 604,612 604,627',''],
-    referred:[501,627,205,60,'604,687 605,802','501,657 493,657 493,679'],
-    spread:[402,679,183,59,'494,738 494,757','402,708 376,708 376,805'],
+    referred:[501,627,205,56,'604,683 605,802','501,657 493,657 493,683'],
+    spread:[402,683,183,55,'494,738 494,757','402,708 376,708 376,805'],
     articular:[713,410,163,225,'794,635 794,757','713,523 685,523 685,428 659,428'],
     related:[809,209,290,27,'955,236 955,257',''],
     head:[783,257,343,76,'955,333 955,360 1045,360 1045,387','783,295 758,295 758,376 820,376'],
@@ -164,20 +164,51 @@ const flowEndpoints={
   myalgia:[252,812,66,29],local_myalgia:[376,834,61,29],myofascial:[494,786,54,29],
   myofascial_referred:[605,831,89,29],arthralgia:[794,786,70,29],headache:[1046,819,86,35],
   dd_no_reduction_limited:[598,632,112,42],dd_no_reduction:[693,728,114,55],
-  dd_reduction:[321,650,64,33],dd_reduction_lock:[452,705,100,40],degenerative:[935,668,73,42],
+  dd_reduction:[321,650,64,33],dd_reduction_lock:[452,711,100,46],degenerative:[935,668,73,42],
   other:[888,376,68,30],otherPain:[582,429,76,29],otherJoint:[282,434,50,39],otherDJ:[1076,490,50,39]
 };
-function markedFlow(side,index){
-  const trace=side.traces[index],marks=[],lines=[];
+// Position der Antwort am jeweiligen Ja- bzw. Nein-Zweig des Originalbogens.
+const flowAnswers={
+  pain:[[450,312],[683,249]],site:[[477,383],[651,335]],muscle:[[234,536],[468,448]],
+  five:[[550,609],[653,538]],referred:[[625,705],[467,657]],spread:[[470,749],[351,746]],
+  articular:[[771,648],[687,499]],related:[[977,246],[1127,222]],head:[[934,346],[756,283]],
+  temple:[[1024,476],[937,444]],typical:[[1024,646],[932,577]],excluded:[[1024,772],[932,686]],
+  lock:[[718,316],[594,280]],width:[[715,493],[607,465]],noise:[[474,312],[302,272]],
+  click:[[475,436],[303,386]],recurring:[[475,526],[301,493]],reduce:[[474,607],[575,549]],
+  noiseDJ:[[957,352],[1067,289]],crepitus:[[957,450],[1065,415]]
+};
+const flowLabels={
+  myalgia:['Myalgie'],local_myalgia:['Lokale','Myalgie'],myofascial:['Myofaszialer','Schmerz'],
+  myofascial_referred:['Myofaszialer Schmerz','mit Übertragung'],arthralgia:['Arthralgie'],
+  headache:['Auf CMD zurückgeführte','Kopfschmerzen'],
+  dd_no_reduction_limited:['Diskusverlagerung','ohne Reposition, mit','Mundöffnungseinschränkung'],
+  dd_no_reduction:['Diskusverlagerung','ohne Reposition, ohne','Mundöffnungseinschränkung'],
+  dd_reduction:['Diskusverlagerung','mit Reposition'],
+  dd_reduction_lock:['Diskusverlagerung','mit Reposition und','intermittierender Klemme'],
+  degenerative:['Degenerative','Gelenkerkrankung'],
+  other:['Weitere','Schmerzdiagnosen','untersuchen'],otherPain:['Weitere','Schmerzdiagnosen','untersuchen'],
+  otherJoint:['Weitere','Diagnosen','untersuchen'],otherDJ:['Weitere','Diagnosen','untersuchen']
+};
+function markedFlow(side,index,selected=[]){
+  const trace=side.traces[index],marks=[],lines=[],badges=[],windows=[];
   const ends=new Set(index?side.jointDx:side.painDx.map(k=>k.startsWith('arthralgia')?'arthralgia':k));
+  const blue='#074cc4',green='#006852',ink='#172c50',amber='#a55300';
   function line(points){
-    if(points)lines.push(`<polyline points="${points}" fill="none" stroke="#0857d4" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>`);
+    if(!points)return;
+    lines.push(`<polyline points="${points}" stroke="white" stroke-width="10"/><polyline points="${points}" stroke="${blue}" stroke-width="6"/>`);
   }
   for(const [id,{value}] of Object.entries(trace)){
     const [x,y,w,h,yes,no]=flowGeometry[index][id];
-    const color=value===null?'#a86005':'#0857d4';
-    marks.push(`<rect data-node="${id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${color}" fill-opacity=".065" stroke="${color}" stroke-width="3.5" ${value===null?'stroke-dasharray="9 6"':''}/>`);
+    const color=value===null?amber:blue;
+    windows.push(`M${x} ${y}h${w}v${h}h-${w}Z`);
+    marks.push(`<rect data-node="${id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${color}" stroke-width="5" ${value===null?'stroke-dasharray="11 7"':''}/>`);
     if(value===null)continue;
+    const [bx,by]=flowAnswers[id][value?0:1];
+    const tight=id==='lock'&&!value;
+    const width=tight?32:value?34:48;
+    badges.push(`<g data-answer="${id}" transform="translate(${bx} ${by})">
+      <rect x="${-width/2}" y="-11" width="${width}" height="22" rx="6" fill="${blue}"/>
+      <text y="${tight?5:6}" font-size="${tight?13:17}" font-weight="700" fill="white">${value?'Ja':'Nein'}</text></g>`);
     line(value?yes:no);
     if(value===false){
       if(['pain','site','head','temple','typical','excluded'].includes(id))ends.add('other');
@@ -194,10 +225,24 @@ function markedFlow(side,index){
     }
   }
   if(trace.articular)line('477,389 794,389 794,410');
-  for(const key of ends){
-    const [cx,cy,rx,ry]=flowEndpoints[key];
-    const color=key.startsWith('other')?'#0857d4':'#007660';
-    marks.push(`<ellipse data-end="${key}" cx="${cx}" cy="${cy}" rx="${rx+2}" ry="${ry+2}" stroke="${color}" stroke-width="6" fill="none"/>`);
+  // Die manuelle Auswahl ergänzt nur den Endpunkt. Sie verändert keinen Befundweg.
+  for(const key of new Set([...ends,...selected])){
+    if(!Object.hasOwn(flowEndpoints,key))continue;
+    const [cx,cy,rx,ry]=flowEndpoints[key],label=flowLabels[key];
+    const color=key.startsWith('other')?blue:ends.has(key)?green:ink;
+    const size=Math.min(17,...label.map(t=>Math.floor(3.2*rx/t.length)));
+    const text=label.map((t,i)=>`<text x="${cx}" y="${cy+(i-(label.length-1)/2)*(size+1)+size*.34}">${t}</text>`).join('');
+    marks.push(`<g data-end="${key}" font-size="${size}" font-weight="600" fill="white">
+      <ellipse cx="${cx}" cy="${cy}" rx="${rx+1}" ry="${ry+1}" stroke="white" stroke-width="2" fill="${color}"/>${text}</g>`);
+    if(selected.includes(key)){
+      badges.push(`<g data-selected="${key}" transform="translate(${cx+rx*.90} ${cy-ry*.94})">
+        <circle r="16" stroke="white" stroke-width="3" fill="${ink}"/>
+        <path d="M-8 0l6 6 11-13" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>`);
+    }
   }
-  return `<span class="flow-image"><img src="assets/flussdiagramm-${index+1}.png" alt="${index?'Gelenkdiagnosen':'Schmerzdiagnosen und Kopfschmerzen'} · UKW 12/18"><svg aria-hidden="true" viewBox="0 0 1307 1010">${lines.join('')}${marks.join('')}</svg></span>`;
+  // Ein einziges transparentes Weißfeld lässt die durchlaufenen Knoten frei.
+  // Es funktioniert auch in der Druckansicht ohne externe SVG-Referenzen.
+  const veil=`<path class="flow-muted" fill="white" fill-opacity=".64" fill-rule="evenodd" d="M${index?226:174} 203H1160V868H${index?226:174}Z${windows.join('')}"/>`;
+  return `<span class="flow-image"><img src="assets/flussdiagramm-${index+1}.png" alt="${index?'Gelenkdiagnosen':'Schmerzdiagnosen und Kopfschmerzen'} · UKW 12/18"><svg aria-hidden="true" viewBox="0 0 1307 1010" text-anchor="middle" font-family="Arial, sans-serif">
+    ${veil}<g fill="none" stroke-linejoin="round" stroke-linecap="round">${lines.join('')}</g>${marks.join('')}${badges.join('')}</svg></span>`;
 }

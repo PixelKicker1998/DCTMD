@@ -40,21 +40,29 @@
     <button id="nextBtn" class="nav-button primary" type="button" data-action="next">Weiter</button>
   </nav>
 
-  <dialog id="passcodeDialog" class="dialog">
+  <dialog id="passcodeDialog" class="dialog" aria-labelledby="codeTitle">
     <form method="dialog" class="dialog-card" id="passcodeForm">
       <button class="dialog-close" type="button" data-action="close-passcode" aria-label="Schließen">×</button>
-      <div class="lock-icon">✦</div>
       <p class="eyebrow">Praxisbereich</p>
-      <h2>Zugriff geschützt</h2>
-      <p>Bitte geben Sie den vierstelligen Praxiskode ein.</p>
-      <input id="passcode" type="password" class="passcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Praxiskode">
+      <h2 id="codeTitle">Zugriff geschützt</h2>
+      <p id="codeHint">Bitte geben Sie Ihren vierstelligen Praxiscode ein.</p>
+      <div id="previousCode" hidden>
+        <label for="oldPasscode">Bisheriger Praxiscode für den gespeicherten Fall</label>
+        <input id="oldPasscode" type="password" class="passcode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required disabled>
+      </div>
+      <label id="codeLabel" for="passcode">Praxiscode</label>
+      <input id="passcode" type="password" class="passcode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>
+      <div id="repeatCode" hidden>
+        <label for="passcodeConfirm">Praxiscode wiederholen</label>
+        <input id="passcodeConfirm" type="password" class="passcode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required disabled>
+      </div>
       <p id="passcodeError" class="field-error" role="alert"></p>
-      <button class="button primary full" value="default" type="submit">Entsperren</button>
+      <button class="button primary full" id="codeSubmit" value="default" type="submit">Entsperren</button>
     </form>
   </dialog>
   <dialog id="caseMenu" class="dialog case-menu" aria-labelledby="caseMenuTitle"><div class="dialog-card">
     <button class="dialog-close" type="button" data-action="close-case-menu" aria-label="Fallmanagement schließen">×</button>
-    <h2 id="caseMenuTitle">Fallmanagement</h2><p>Fallaktionen werden mit dem Praxiskode bestätigt.</p>
+    <h2 id="caseMenuTitle">Fallmanagement</h2><p>Fallaktionen werden mit dem Praxiscode bestätigt.</p>
     <button class="menu-action" type="button" data-action="import-json">Fall laden <span aria-hidden="true">↑</span></button>
     <button class="menu-action" type="button" data-action="export-json">Fall speichern <span aria-hidden="true">↓</span></button>
     <button class="menu-action danger" type="button" data-action="reset">Neuen Fall beginnen</button>
