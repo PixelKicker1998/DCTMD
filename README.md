@@ -82,7 +82,13 @@ Bei Bedarf ergänzt der Untersucher die Seitenzuordnung früherer oder intermitt
 
 - **CMD-Kurzbericht · PDF** enthält die Zusammenfassung und die zweite Übersichtsseite ohne Antwortprotokoll. Bei FUA erscheinen die markierten Flussdiagramme mit automatischen Vorschlägen für rechts und links auf Seite 2. Die Behandlerauswahl steht auf Seite 1. Bei fehlender Auswahl sind Vorschläge gekennzeichnet. Ohne FUA zeigt Seite 2 Radarprofil und Schmerzzeichnung. Bei reinem Screening mit verneinter Einstiegsfrage genügt die erste Seite.
 - **Ausführlicher Bericht · PDF** ergänzt die Übersichtsseiten um Stammdaten und alle Antworten und Befunde der ausgewählten Module. Verdeckte Folgeantworten sind gekennzeichnet.
-- **Fall speichern · JSON** exportiert weiterhin den vollständigen Fall einschließlich früherer Angaben zu abgewählten Modulen. Der Praxiscode, sein Prüfwert und das Praxislogo gehören zu den Geräteeinstellungen und sind in der Datei nicht enthalten.
+- **Fall speichern · JSON** exportiert den vollständigen Fall einschließlich der Schmerzzeichnung und früherer Angaben zu abgewählten Modulen. Der Praxiscode, sein Prüfwert und das Praxislogo gehören zu den Geräteeinstellungen und sind in der Datei nicht enthalten.
+
+### Einen Fall speichern und wieder laden
+
+1. In der Auswertung oder unter „Fallmanagement“ auf „Fall speichern“ tippen. Den Praxiscode eingeben und anschließend „JSON-Datei herunterladen“ wählen. Vor dem Wechsel zu einem neuen Fall prüfen, ob der Browser den Download abgeschlossen hat. Je nach Browsereinstellung landet die Datei in den Downloads oder im gewählten Ordner.
+2. Unter „Fallmanagement“ auf „Fall laden“ tippen und die gespeicherte JSON-Datei auswählen. Danach den Praxiscode eingeben.
+3. Name und Geburtsdatum in der Vorschau prüfen. „Fall übernehmen“ ersetzt den lokalen Fall und öffnet die Aufnahme zur Kontrolle. Die Quelldatei bleibt erhalten. Bei Abbruch oder einem Fehler bleibt der bisherige Fall geöffnet.
 
 Der Kopf der Übersichtsseiten und des Antwortprotokolls nennt die gewählten Module mit dem Status „offen“, „teilweise“ oder „ausgefüllt“. Darunter stehen die Fragebögen, zu denen Antworten vorliegen. Grundlage sind die eingeblendeten Felder des jeweiligen Moduls einschließlich der gemeinsamen Fragen. Die Schmerzzeichnung zählt nicht als Pflichtangabe. Der Status beschreibt den Eingabestand und ist keine klinische Freigabe.
 

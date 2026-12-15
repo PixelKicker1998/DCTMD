@@ -35,6 +35,14 @@ dialog.workflow.drawer-open::backdrop{background:#15243b35;backdrop-filter:blur(
 .drawer-patient-navigation .step{padding:10px 12px;font-size:13px;border-left:2px solid #d5def0;border-radius:0 6px 6px 0}
 .case-menu{position:fixed;inset:24px auto auto 368px;width:min(420px,calc(100vw - 392px));margin:0;max-height:calc(100dvh - 48px);overflow:auto;animation:submenu-in .2s ease-out}
 .case-menu .dialog-card{box-shadow:none}.case-menu::backdrop{background:#15243b12;backdrop-filter:none}
+.case-picker{position:relative;overflow:hidden}
+.case-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.case-picker:focus-within{outline:2px solid #1943b6;outline-offset:-2px}
+#caseFileName{color:#17243a;font-weight:600;overflow-wrap:anywhere}
+#caseFileMessage{overflow-wrap:anywhere}
+#caseDownload:not([hidden]){display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+#caseFileDialog [hidden]{display:none}
+#caseFileCancel{margin-top:10px}
 @keyframes submenu-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
 @media(max-width:740px){.case-menu{inset:0;margin:auto;width:calc(100% - 32px);max-width:420px;max-height:calc(100dvh - 32px)}}
 @media(prefers-reduced-motion:reduce){.case-menu{animation:none}}

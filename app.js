@@ -8,7 +8,6 @@
   const passcodeDialog = document.querySelector('#passcodeDialog');
   const drawer = document.querySelector('#workflow');
   const drawerToggle = document.querySelector('#workflowToggle');
-  let importAuthorized = false;
   let drawerTimer;
   const caseMenu=document.querySelector('#caseMenu');
   const BRAND_KEY='dctmd-branding-v1';
@@ -625,8 +624,9 @@
     return [intakePage,checkPage];
   }
   function parseCase(data){
-    if(!data||typeof data.values!=='object'||!data.values||Array.isArray(data.values)||data.version>3)throw Error('Fallformat');
+    if(!data||typeof data.values!=='object'||!data.values||Array.isArray(data.values)||(data.version!==undefined&&![1,2,3].includes(data.version)))throw Error('Fallformat');
     const values={...data.values};
+    if(!Object.keys(values).length)throw Error('Leere Falldatei');
     for(const [key,value] of Object.entries(values)){
       if(!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(key))throw Error('Feldname');
       if(Array.isArray(value)){
@@ -687,7 +687,7 @@
       state.started=true;
     }
     if(!saveState()){state=previous;return;}
-    if(['patient','returned'].includes(stage)){unlocked=false;importAuthorized=false;}
+    if(['patient','returned'].includes(stage)){unlocked=false;}
     if(drawer.open)closeDrawer();
     render();
   }
@@ -805,7 +805,7 @@
     codeInput.value=codeConfirm.value=oldCode.value='';
     codeRequest=null;
   }
-  function openPasscode(action='provider'){
+  function openPasscode(action='provider',file=null){
     clearCodes();
     let record,existingCase;
     try{
@@ -813,7 +813,7 @@
       existingCase=localStorage.getItem(STORAGE_KEY)!==null;
     }catch{toast('Lokaler Speicher ist nicht verfügbar.');return;}
     const setup=record===null,legacy=setup&&existingCase;
-    codeRequest={record,legacy,action};
+    codeRequest={record,legacy,action,file};
     document.querySelector('#codeTitle').textContent=setup?'Praxiscode festlegen':action==='export'?'Fall speichern':action==='import'?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
     document.querySelector('#codeHint').textContent=setup?'Wählen Sie vier Ziffern für den Praxisbereich. Der Code gilt auf diesem Gerät für alle Fälle.':'Bitte geben Sie Ihren vierstelligen Praxiscode ein.';
     document.querySelector('#previousCode').hidden=oldCode.disabled=!legacy;
@@ -854,7 +854,7 @@
     }finally{if(current())codeSubmit.disabled=false;}
     clearCodes();passcodeDialog.close();
     if(action==='export'){exportJson();return;}
-    if(action==='import'){importAuthorized=true;document.querySelector('#importFile').click();return;}
+    if(action==='import')return importJson(request.file);
     if(action==='reset'){reset();return;}
     unlocked=true;
     if(state.stage==='returned'){
@@ -934,7 +934,113 @@
     app.querySelector('[data-action="undo-drawing"]').addEventListener('click',()=>{if(!history.length)return;const prev=history.pop();ctx.clearRect(0,0,canvas.width,canvas.height);if(prev){const im=new Image();im.onload=()=>{ctx.drawImage(im,0,0,canvas.clientWidth,canvas.clientHeight);state.drawing=canvas.toDataURL();saveState()};im.src=prev}else{state.drawing='';saveState()}});
     app.querySelector('[data-action="clear-drawing"]').addEventListener('click',()=>{history.push(canvas.toDataURL());ctx.clearRect(0,0,canvas.width,canvas.height);state.drawing='';saveState()});
   }
-  function exportJson(){const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`dctmd-${v('surname','fall')}-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(a.href);toast('Datensatz exportiert');}
+  // Die Dateiaktion benötigt nach der asynchronen Codeprüfung einen echten Klick.
+  const importFile=document.querySelector('#importFile');
+  const fileDialog=document.querySelector('#caseFileDialog');
+  const fileMessage=document.querySelector('#caseFileMessage');
+  const fileName=document.querySelector('#caseFileName');
+  const fileCancel=document.querySelector('#caseFileCancel');
+  const fileDownload=document.querySelector('#caseDownload');
+  const replaceButton=document.querySelector('[data-action="replace-case"]');
+  let transfer=null;
+  function clearTransfer(){
+    if(!transfer)return;
+    const {url,downloaded}=transfer;
+    transfer=null;
+    fileDownload.removeAttribute('href');
+    fileDownload.removeAttribute('download');
+    fileName.textContent=fileMessage.textContent='';
+    if(url){
+      // Safari kann die Blob-URL noch nach dem Schließen des Dialogs benötigen.
+      if(downloaded)setTimeout(()=>URL.revokeObjectURL(url),60000);
+      else URL.revokeObjectURL(url);
+    }
+  }
+  function closeFile(){
+    fileDialog.close();
+    clearTransfer();
+  }
+  fileDialog.addEventListener('close',()=>{if(!fileDialog.open)clearTransfer();});
+  function beginTransfer(title,name,message){
+    clearTransfer();
+    transfer={source:state};
+    document.querySelector('#caseFileTitle').textContent=title;
+    fileName.textContent=name;
+    fileMessage.textContent=message;
+    fileCancel.textContent='Abbrechen';
+    fileDownload.hidden=replaceButton.hidden=true;
+    fileDialog.showModal();
+    return transfer;
+  }
+  function exportJson(){
+    if(!practice())return;
+    const now=new Date().toISOString();
+    const surname=v('surname').trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g,'-')||'fall';
+    const name=`dctmd-${surname}-${now.slice(0,19).replace(/:/g,'-')}Z.json`;
+    const job=beginTransfer('Fall speichern',name,'Die JSON-Datei enthält den vollständigen Fall einschließlich aller Antworten und Zeichnungen.');
+    try{
+      const data=JSON.stringify({...state,exportedAt:now},null,2);
+      job.url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+      fileDownload.href=job.url;
+      fileDownload.download=name;
+      fileDownload.hidden=false;
+      fileDownload.focus();
+    }catch{fileMessage.textContent='Die Falldatei konnte nicht erstellt werden. Bitte versuchen Sie es erneut.';}
+  }
+  fileDownload.addEventListener('click',event=>{
+    if(!practice()||!fileDialog.open||transfer?.source!==state||!transfer.url){
+      event.preventDefault();return;
+    }
+    transfer.downloaded=true;
+    fileMessage.textContent='Download angefordert. Bitte prüfen Sie den Speicherort in den Downloads Ihres Browsers.';
+    fileCancel.textContent='Schließen';
+  });
+  // Der native Dateidialog öffnet sich direkt beim Antippen von „Fall laden“.
+  // Nur die ausgewählte Datei wird anschließend mit dem Praxiscode freigegeben.
+  importFile.addEventListener('change',()=>{
+    const file=importFile.files?.[0];
+    importFile.value='';
+    if(file&&practice()&&caseMenu.open)openPasscode('import',file);
+  });
+  async function importJson(file){
+    if(!file||!practice()||!caseMenu.open)return;
+    const job=beginTransfer('Fall laden',file.name,'Falldatei wird geprüft …');
+    const active=()=>transfer===job&&fileDialog.open&&practice()&&state===job.source;
+    try{
+      const text=await file.text();
+      if(!active())return;
+      const data=parseCase(JSON.parse(text.replace(/^\uFEFF/,'')));
+      if(data.drawing){
+        const preview=new Image();
+        preview.src=data.drawing;
+        await preview.decode();
+        if(!active())return;
+      }
+      const {firstname,surname,birthdate}=data.values;
+      const person=[firstname,surname].filter(Boolean).join(' ')||'Name nicht angegeben';
+      fileName.textContent=person+(birthdate?' · '+birthdate.split('-').reverse().join('.'):'');
+      fileMessage.textContent='Beim Übernehmen wird der aktuelle Fall auf diesem Gerät ersetzt. Die gespeicherte Datei bleibt unverändert.';
+      job.data={...data,stage:'intake',page:0};
+      replaceButton.hidden=false;
+      fileCancel.focus();
+    }catch{
+      if(!active())return;
+      fileMessage.textContent='Die Datei konnte nicht als DCTMD-Fall gelesen werden. Bitte eine gültige JSON-Falldatei auswählen. Der aktuelle Fall bleibt erhalten.';
+      fileCancel.textContent='Zurück';
+    }
+  }
+  function replaceCase(){
+    if(!practice()||!fileDialog.open||!transfer?.data||state!==transfer.source)return;
+    const {source,data}=transfer;
+    state=data;
+    if(!saveState()){
+      state=source;
+      fileMessage.textContent='Speichern fehlgeschlagen. Der aktuelle Fall bleibt erhalten. Bitte prüfen Sie den lokalen Speicher.';
+      return;
+    }
+    closeFile();caseMenu.close();closeDrawer();render();
+    toast('Fall geladen. Bitte Stammdaten prüfen.');
+  }
 
   function reset(){
     if(!confirm('Alle Eingaben dieses Falls auf diesem Gerät löschen und einen neuen Patienten anlegen?'))return;
@@ -1000,7 +1106,7 @@
     if(state.stage==='patient'&&action==='interrupt'){closeDrawer();openPasscode();return;}
     if(!practice())return;
     if(action==='lock'){
-      unlocked=false;importAuthorized=false;closeDrawer();render();return;
+      unlocked=false;closeDrawer();render();return;
     }
     if(['intake','clinic','review'].includes(action)){
       if(valid()&&(action==='intake'||state.started))move(action);
@@ -1009,7 +1115,8 @@
     if(action==='open-case-menu'){caseMenu.showModal();return;}
     if(action==='close-case-menu'){caseMenu.close();return;}
     if(action==='export-json')openPasscode('export');
-    if(action==='import-json')openPasscode('import');
+    if(action==='close-file'){closeFile();return;}
+    if(action==='replace-case'){replaceCase();return;}
     if(action==='reset')openPasscode('reset');
     if(action==='print'&&state.stage==='clinic')printDossier(button.dataset.report==='short');
     if(action==='trace'){
@@ -1042,28 +1149,13 @@
   });
   document.querySelector('#passcodeForm').addEventListener('submit',e=>{e.preventDefault();unlock();});
   passcodeDialog.addEventListener('close',()=>{if(!passcodeDialog.open)clearCodes();});
-  document.querySelector('#importFile').addEventListener('cancel',()=>{importAuthorized=false;});
-  document.querySelector('#importFile').addEventListener('change',async e=>{
-    if(!practice()||!importAuthorized||!e.target.files?.length)return;
-    importAuthorized=false;
-    try{
-      const data=parseCase(JSON.parse(await e.target.files[0].text()));
-      if(!practice()||!confirm('Den aktuellen Fall durch die geladene Datei ersetzen?'))return;
-      const previous=state;
-      state={...data,stage:'intake',page:0};
-      if(!saveState()){state=previous;return;}
-      caseMenu.close();closeDrawer();render();toast('Fall geladen. Bitte Stammdaten prüfen.');
-    }catch{toast('Datei konnte nicht geladen werden.');}
-    finally{e.target.value='';}
-  });
   window.addEventListener('storage',e=>{
     if(e.key!==STORAGE_KEY&&e.key!==CODE_KEY&&e.key!==null)return;
-    importAuthorized=false;
-    caseMenu.close();drawer.close();passcodeDialog.close();
+    closeFile();caseMenu.close();drawer.close();passcodeDialog.close();
     load();render();
   });
   window.addEventListener('pageshow',event=>{
-    if(event.persisted){caseMenu.close();drawer.close();passcodeDialog.close();load();render();}
+    if(event.persisted){closeFile();caseMenu.close();drawer.close();passcodeDialog.close();load();render();}
   });
   function showBranding(){if(branding?.logo)return;const preview=document.querySelector('#brandingPreview');preview.hidden=true;document.querySelector('#brandingError').textContent='';document.querySelector('#brandingDialog').showModal();}
   let splashTimer;

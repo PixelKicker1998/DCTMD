@@ -63,10 +63,20 @@
   <dialog id="caseMenu" class="dialog case-menu" aria-labelledby="caseMenuTitle"><div class="dialog-card">
     <button class="dialog-close" type="button" data-action="close-case-menu" aria-label="Fallmanagement schließen">×</button>
     <h2 id="caseMenuTitle">Fallmanagement</h2><p>Fallaktionen werden mit dem Praxiscode bestätigt.</p>
-    <button class="menu-action" type="button" data-action="import-json">Fall laden <span aria-hidden="true">↑</span></button>
+    <label class="menu-action case-picker" data-action="import-json">Fall laden <span aria-hidden="true">↑</span>
+      <input id="importFile" type="file" accept=".json,application/json" aria-label="Fall laden – JSON-Datei auswählen">
+    </label>
     <button class="menu-action" type="button" data-action="export-json">Fall speichern <span aria-hidden="true">↓</span></button>
     <button class="menu-action danger" type="button" data-action="reset">Neuen Fall beginnen</button>
-    <input id="importFile" type="file" accept="application/json" hidden>
+  </div></dialog>
+  <dialog id="caseFileDialog" class="dialog" aria-labelledby="caseFileTitle"><div class="dialog-card">
+    <button class="dialog-close" type="button" data-action="close-file" aria-label="Schließen">×</button>
+    <h2 id="caseFileTitle"></h2>
+    <p id="caseFileName"></p>
+    <p id="caseFileMessage" role="status"></p>
+    <button class="button primary full" type="button" data-action="replace-case" hidden>Fall übernehmen</button>
+    <a class="button primary full" id="caseDownload" hidden>JSON-Datei herunterladen</a>
+    <button class="button full" id="caseFileCancel" type="button" data-action="close-file">Abbrechen</button>
   </div></dialog>
 
 
