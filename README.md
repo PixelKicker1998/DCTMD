@@ -50,7 +50,16 @@ Der bei der Einrichtung gewählte Praxiscode öffnet die Aufnahme. Die App führ
 3. „Patient anlegen“ speichert die Aufnahme und zeigt die Kontrollansicht. Namen und Geburtsdatum abgleichen. Erst nach „An Patient übergeben“ das Gerät weitergeben.
 4. Im Patiententeil sind ausschließlich die freigegebenen Fragen und die eigenen Antworten zugänglich. Ein Neuladen setzt einen laufenden Patientenbogen fort. Über das Seitenmenü kann das Team die Eingabe mit dem Code unterbrechen.
 5. „Antworten prüfen“ zeigt auch optionale offene Felder. Nach „Abgeben“ ist die Rückkehr zu den Antworten gesperrt. Der Code öffnet die Untersuchung oder bei abgewählter FUA direkt die Auswertung. Der freigeschaltete Praxiszugriff wird weder gespeichert noch exportiert.
-6. „Patienteneingaben“ öffnet die Antworten schreibgeschützt. „Zur Untersuchung“ führt zum letzten Untersuchungsabschnitt zurück. Für Korrekturen durch den Patienten erneut über „Stammdaten und Übergabe“ freigeben. Vor dem Verlassen des Geräts im Menü „Praxisbereich sperren“ wählen.
+6. „Antworten ansehen“ öffnet die schreibgeschützte Ansicht. „Patienteneingabe freigeben“ steht in Untersuchung, Auswertung und Leseansicht sowie im Seitenmenü bereit. Erst nach der Bestätigung „An Patient übergeben“ das Gerät weitergeben. Der Praxisbereich wird gesperrt. Die bisherigen Antworten und Befunde bleiben erhalten.
+7. Für Korrekturen den Abschnitt in der Antwortübersicht öffnen und anschließend „Zur Übersicht“ wählen. Beim ausschließlichen Screening ohne Schmerzen wird direkt die Einstiegsfrage geöffnet. Nach „Abgeben“ und erneuter Codeeingabe kehrt das Team zum vorherigen Untersuchungsabschnitt oder zur Auswertung zurück. Nach Änderungen die bisherigen Diagnosen erneut prüfen.
+
+## Sprachen
+
+Im Seitenmenü „Sprachen“ wählen und mit dem Praxiscode bestätigen. Deutsch, Englisch, Spanisch, Französisch, Ukrainisch und Arabisch stehen offline zur Verfügung. Die Systemsprache gilt für Praxisbereich, Befunde, Auswertungen und Druckansichten. Sie bleibt im Browserprofil gespeichert. Die Patientensprache gilt für den aktiven Fragebogen einschließlich Antwortübersicht und Abschluss. Sie wird mit dem Fall gespeichert und beim Laden wiederhergestellt. Neue Fälle beginnen auf Deutsch.
+
+Die Sprachwahl gibt während einer Patienteneingabe keinen Zugriff auf die Befunde frei. Freitexte, Namen, Zeichnung und Antwortwerte bleiben erhalten. Arabische Oberflächen verwenden Rechts-nach-links-Schrift. Die anatomische Orientierung bleibt unverändert.
+
+Die fünf zusätzlichen Sprachfassungen sind Arbeitsübersetzungen der deutschen Bildschirmtexte. Für die Flussdiagramme verwenden sie beschriftete Vektorgrafiken mit den Entscheidungskriterien aus der Befundauswertung. Vor dem klinischen Einsatz sind die Übersetzungen einschließlich der Antwortskalen und der diagnostischen Beschriftungen fachlich und sprachlich zu prüfen. Eine Validierung dieser Sprachfassungen liegt nicht vor.
 
 ## Fragebögen und Auswertung
 
@@ -84,6 +93,10 @@ Bei Bedarf ergänzt der Untersucher die Seitenzuordnung früherer oder intermitt
 - **Ausführlicher Bericht · PDF** ergänzt die Übersichtsseiten um Stammdaten und alle Antworten und Befunde der ausgewählten Module. Verdeckte Folgeantworten sind gekennzeichnet.
 - **Fall speichern · JSON** exportiert den vollständigen Fall einschließlich der Schmerzzeichnung und früherer Angaben zu abgewählten Modulen. Der Praxiscode, sein Prüfwert und das Praxislogo gehören zu den Geräteeinstellungen und sind in der Datei nicht enthalten.
 
+Die JSON-Datei trägt die Initialen von Vorname und Nachname, etwa `FM.json`. Ohne verwertbare Buchstaben lautet der Ersatzname `Fall.json`. Bei gleichen Initialen vor dem Speichern auf mögliche Dateikonflikte achten.
+
+Ab Dateiversion 4 werden Vorname, Nachname und Geburtsdatum gemeinsam mit AES-256-GCM verschlüsselt. Jeder Export erhält einen neuen Salt und Initialisierungsvektor. Der Schlüssel wird aus dem Praxiscode mit PBKDF2-HMAC-SHA-256 und 600.000 Iterationen abgeleitet. Die übrigen Daten sind lesbar und in die Integritätsprüfung einbezogen. Manuelle Änderungen können den Import verhindern. Zum Laden muss derselbe Praxiscode eingerichtet sein. Ältere Klartextdateien lassen sich weiter einlesen. Erst ein neuer Export schützt die drei Felder in der neuen Datei.
+
 ### Einen Fall speichern und wieder laden
 
 1. In der Auswertung oder unter „Fallmanagement“ auf „Fall speichern“ tippen. Den Praxiscode eingeben und anschließend „JSON-Datei herunterladen“ wählen. Vor dem Wechsel zu einem neuen Fall prüfen, ob der Browser den Download abgeschlossen hat. Je nach Browsereinstellung landet die Datei in den Downloads oder im gewählten Ordner.
@@ -103,4 +116,4 @@ GitHub Pages stellt ausschließlich die App-Dateien bereit. Patienteneingaben un
 
 Beim Wechsel von einer lokalen Datei, einer bisherigen lokalen Adresse oder einer anderen Domain zur GitHub-Pages-Adresse wird ein anderer Speicherbereich verwendet. Bestehende Fälle vorher als JSON exportieren und an der neuen Adresse importieren. Dort Praxiscode und Logo neu einrichten. Löschen der Website-Daten entfernt auch den lokalen Fall, den Codeprüfwert und das Logo.
 
-Der Praxiscode sperrt die Bedienoberfläche. Er verschlüsselt weder die im Browser gespeicherten Falldaten noch die exportierten Dateien. Geräte und Exporte entsprechend schützen. Medizinische Auswertungen und Diagnosen sind fachlich zu prüfen.
+Der vierstellige Praxiscode hat nur 10.000 mögliche Werte. Bei Zugriff auf die JSON-Datei können diese offline durchprobiert werden. Die Datei enthält weiterhin Gesundheitsdaten und möglicherweise identifizierende Freitexte. Auch der lokale Fall im Browser und die PDF-Berichte bleiben unverschlüsselt. Geräte und Exporte entsprechend schützen. Medizinische Auswertungen und Diagnosen sind fachlich zu prüfen.

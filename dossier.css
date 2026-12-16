@@ -227,3 +227,41 @@ html{overscroll-behavior:none}body{overscroll-behavior-y:none;-webkit-tap-highli
 .profile-drawing .dossier-note{text-align:center}
 @media screen and (max-width:760px){.dossier-actions .button{width:100%;white-space:normal}}
 
+
+/* Fallsteuerung und Sprache */
+.workflow .drawer-heading{position:sticky;top:0;z-index:2}
+.workflow .workflow-top{padding-bottom:10px}
+.practice-actions{margin-bottom:12px}
+.settings-actions{margin:0 12px 12px}
+.settings-actions .menu-action{display:flex;align-items:center;justify-content:space-between;border:0;background:none;color:#1943b6;padding:8px 0;min-height:44px;width:100%;font-size:15px;cursor:pointer}
+.settings-actions small{display:block;color:#52637d;margin-bottom:8px}
+.sections-title{margin:0 12px 10px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:#52637d}
+.practice-actions [data-action=resume-patient],.provider-banner [data-action=resume-patient]{background:#1943b6;border-radius:10px;padding:12px 14px;color:#fff;line-height:1.35}
+.provider-banner [data-action=resume-patient] span{color:inherit}
+.provider-banner>div{flex:1;min-width:140px}
+#languageForm select{display:block;font:inherit;width:100%;min-height:48px;margin:6px 0 16px;padding:8px 12px;border:1px solid #bec9da;border-radius:10px;background:white;color:#233b5b}
+#languageForm .button,#handoverDialog .button{margin-top:8px}
+#handoverName{overflow-wrap:anywhere}
+[dir=rtl] :is(.menu-action,.step,.choice label,.field,.question-title,.result-row,.clinical-cross-table th,.clinical-cross-table td){text-align:start}
+[dir=rtl] .dialog-close{right:auto;left:12px}
+[dir=rtl] .drawer-close svg{transform:scaleX(-1)}
+[dir=rtl] .workflow-toggle{left:auto;right:16px}
+[dir=rtl] dialog.workflow{left:auto;right:12px;transform-origin:top right}
+[dir=rtl] .progress-shell{padding-right:86px;padding-left:20px}
+[dir=rtl] :is([data-numeric],input[type=date],.passcode,.numeric-entry,#progressText,.pain-canvas-wrap,.dossier-drawing,.flow-image){direction:ltr}
+[dir=rtl] :is(h1,h2,.question-title,.nav-button){letter-spacing:normal}
+:root:not(:lang(de)) .nav-button{white-space:normal;height:auto;line-height:1.25;min-height:48px;overflow-wrap:anywhere}
+:root:not(:lang(de)) .step,:root:not(:lang(de)) .choice label{overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:600px){
+  .provider-banner>div,.provider-banner .menu-action{width:100%;flex-basis:100%}
+  :root:not(:lang(de)) .nav-button{font-size:14px;padding:10px 12px;min-width:0}
+  :root:not(:lang(de)) .bottom-nav{gap:8px}
+  :root:not(:lang(de)) .app{padding-bottom:100px}
+}
+.map-labels{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+:lang(de) .map-labels{display:none}
+.return-review{color:#1943b6;font-size:15px;min-height:44px;background:#edf2ff;padding:10px 16px;border:0;border-radius:10px;margin-bottom:16px;cursor:pointer}
+.return-review:hover{background:#dce7ff}
+[dir=rtl] .nav-button.primary:after{content:'←';padding-left:0;padding-right:16px}
+[dir=rtl] .step-list,[dir=rtl] .menu-action{direction:rtl}
+:lang(ar) .dialog-card{letter-spacing:normal}

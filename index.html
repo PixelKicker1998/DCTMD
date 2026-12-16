@@ -60,6 +60,27 @@
       <button class="button primary full" id="codeSubmit" value="default" type="submit">Entsperren</button>
     </form>
   </dialog>
+  <dialog id="languageDialog" class="dialog" aria-labelledby="languageTitle">
+    <form class="dialog-card" id="languageForm">
+      <h2 id="languageTitle">Sprachen</h2>
+      <label for="systemLanguage">Systemsprache</label>
+      <select id="systemLanguage"></select>
+      <label for="patientLanguage">Patientensprache</label>
+      <select id="patientLanguage"></select>
+      <p>Die Patientensprache gilt für diesen Fall.</p>
+      <button class="button primary full" type="submit">Übernehmen</button>
+      <button class="button full" type="button" data-action="close-languages">Abbrechen</button>
+    </form>
+  </dialog>
+  <dialog id="handoverDialog" class="dialog" aria-labelledby="handoverTitle">
+    <div class="dialog-card">
+      <h2 id="handoverTitle">Patienteneingabe freigeben</h2>
+      <strong id="handoverName" translate="no"></strong>
+      <p>Der Praxisbereich wird gesperrt. Antworten und Befunde bleiben erhalten.</p>
+      <button class="button primary full" type="button" data-action="confirm-handover">An Patient übergeben</button>
+      <button class="button full" type="button" data-action="cancel-handover">Abbrechen</button>
+    </div>
+  </dialog>
   <dialog id="caseMenu" class="dialog case-menu" aria-labelledby="caseMenuTitle"><div class="dialog-card">
     <button class="dialog-close" type="button" data-action="close-case-menu" aria-label="Fallmanagement schließen">×</button>
     <h2 id="caseMenuTitle">Fallmanagement</h2><p>Fallaktionen werden mit dem Praxiscode bestätigt.</p>
@@ -72,7 +93,7 @@
   <dialog id="caseFileDialog" class="dialog" aria-labelledby="caseFileTitle"><div class="dialog-card">
     <button class="dialog-close" type="button" data-action="close-file" aria-label="Schließen">×</button>
     <h2 id="caseFileTitle"></h2>
-    <p id="caseFileName"></p>
+    <p id="caseFileName" translate="no"></p>
     <p id="caseFileMessage" role="status"></p>
     <button class="button primary full" type="button" data-action="replace-case" hidden>Fall übernehmen</button>
     <a class="button primary full" id="caseDownload" hidden>JSON-Datei herunterladen</a>
@@ -91,6 +112,9 @@
     <p id="brandingError" class="field-error" role="alert"></p>
     <button class="button primary full" type="button" data-action="finish-branding">Weiter zur Aufnahme</button>
   </div></dialog>
+  <script src="case-crypto.js"></script>
+  <script src="translations.js"></script>
+  <script src="languages.js"></script>
   <script src="instruments.js"></script>
   <script src="diagnosis.js"></script>
   <script src="scores.js"></script>
