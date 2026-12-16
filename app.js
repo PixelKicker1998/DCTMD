@@ -6,6 +6,8 @@
   const backBtn = document.querySelector('#backBtn');
   const nextBtn = document.querySelector('#nextBtn');
   const passcodeDialog = document.querySelector('#passcodeDialog');
+  const reportNotice = document.querySelector('#reportNotice');
+  reportNotice.addEventListener('cancel',event=>event.preventDefault());
   const drawer = document.querySelector('#workflow');
   const drawerToggle = document.querySelector('#workflowToggle');
   let drawerTimer;
@@ -787,7 +789,7 @@
     languageDialog.close();
     render();
   });
-  function render(){
+  function render({reportAccepted=false}={}){
     if(versionCheck.locked)return;
     document.querySelectorAll('iframe[title="Dossier-Druckansicht"]').forEach(frame=>frame.remove());
     const pages=flow(),total=pages.length;
@@ -797,7 +799,11 @@
     if(!locked)state.page=index;
     const role=patient?'Patientenfragebogen':exam?(p.render===renderDossier?'Auswertung':'Untersuchung'):review?'Patienteneingaben · Leseansicht':p===returnPage?'Abgeschlossen':'Praxispersonal';
     const report=p.render===renderDossier;
-    const body=review?(p.render===renderDrawing?card(drawingPreview()):card(renderAnswerLedger(p))):p.render();
+    // Zustimmung gilt nur für diesen Aufruf. Auch die Druckansicht erhält vorher keine Ergebnisse.
+    const pending=report&&!reportAccepted;
+    if(!pending&&reportNotice.open)reportNotice.close();
+    if(pending&&drawer.open)dismissDrawer();
+    const body=pending?'':review?(p.render===renderDrawing?card(drawingPreview()):card(renderAnswerLedger(p))):p.render();
     app.innerHTML=`${branding?.logo?'<div class="app-branding">'+brandImage()+'</div>':''}
       <section class="page ${exam?'clinical-page':''}"><div class="page-head"><div class="page-context">${p.kicker||'DC/TMD'}<span>${exam||review?'Klinische Dokumentation':patient?'Ihre Angaben':''}</span></div>
       <h1>${p===intakePage&&state.started?'Stammdaten prüfen':p.title}</h1><p class="page-intro">${review?'Die Antworten sind hier schreibgeschützt.':p.intro}</p></div>
@@ -807,7 +813,7 @@
       ${readError?'<p role="alert" class="attention">Der lokale Fall konnte nicht gelesen werden. Die Daten bleiben unverändert.</p>':''}
       <div class="form-content">${body}</div></section>`;
     document.body.classList.toggle('is-provider',exam);
-    document.body.classList.toggle('has-dossier',report);
+    document.body.classList.toggle('has-dossier',report&&!pending);
     const steps=pages.map((q,i)=>`<button type="button" class="step ${i===index?'current':''}" data-goto="${i}" ${i===index?'aria-current="step"':''}><span class="step-index">${i+1}</span><span>${q.title}</span></button>`).join('');
     document.querySelector('#workflowContent').innerHTML=`<div class="workflow-top"><span class="workflow-label">${role}</span></div>
       ${staff?`<div class="practice-actions">
@@ -840,7 +846,10 @@
     document.querySelectorAll('.button,.nav-button,.tool-button').forEach(b=>b.classList.add('btn'));
     i18n.render(patient||state.stage==='returned'?state.patientLanguage:systemLanguage,systemLanguage);
     versionCheck.updateFooter();
-    app.focus({preventScroll:true});
+    if(pending){
+      if(!reportNotice.open)reportNotice.showModal();
+      reportNotice.scrollTop=0;
+    }else app.focus({preventScroll:true});
     window.scrollTo(0,0);
     requestAnimationFrame(()=>window.scrollTo(0,0));
     if(patient&&p.render===renderDrawing)setupCanvas();
@@ -1163,6 +1172,10 @@
     if(versionCheck.locked)return;
     const button=e.target.closest('button');if(!button)return;
     const action=button.dataset.action;
+    if(reportNotice.open){
+      if(action==='accept-report-notice'&&practice()&&state.stage==='clinic')render({reportAccepted:true});
+      return;
+    }
     if(button.dataset.goto!==undefined){
       const index=Number(button.dataset.goto);
       if((state.stage==='patient'||practice()&&['review','clinic'].includes(state.stage))&&flow()[index]&&valid())move(state.stage,index);

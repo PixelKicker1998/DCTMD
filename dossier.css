@@ -242,6 +242,11 @@ html{overscroll-behavior:none}body{overscroll-behavior-y:none;-webkit-tap-highli
 #languageForm select{display:block;font:inherit;width:100%;min-height:48px;margin:6px 0 16px;padding:8px 12px;border:1px solid #bec9da;border-radius:10px;background:white;color:#233b5b}
 #languageForm .button,#handoverDialog .button{margin-top:8px}
 #handoverName{overflow-wrap:anywhere}
+#reportNotice{width:min(540px,calc(100% - 28px));max-height:90dvh;overflow:auto;border-radius:12px;background:white}
+#reportNotice h2{padding:0;outline:none}
+#reportNotice p{margin:14px 0;color:#344865;font-size:16px;line-height:1.5}
+#reportNotice .button{margin-top:8px;min-height:48px}
+@media print{#reportNotice{display:none!important}}
 [dir=rtl] :is(.menu-action,.step,.choice label,.field,.question-title,.result-row,.clinical-cross-table th,.clinical-cross-table td){text-align:start}
 [dir=rtl] .dialog-close{right:auto;left:12px}
 [dir=rtl] .drawer-close svg{transform:scaleX(-1)}

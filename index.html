@@ -63,6 +63,17 @@
       <button class="button primary full" id="codeSubmit" value="default" type="submit">Entsperren</button>
     </form>
   </dialog>
+  <dialog id="reportNotice" class="dialog" closedby="none" aria-labelledby="reportNoticeTitle" aria-describedby="reportNoticeText">
+    <div class="dialog-card">
+      <h2 id="reportNoticeTitle" tabindex="-1" autofocus>Hinweis zur Auswertung</h2>
+      <div id="reportNoticeText">
+        <p>Sämtliche angezeigten Werte, Bewertungen und Diagnosevorschläge haben ausschließlich empfehlenden Charakter. Sie ersetzen keine eigenständige fachliche Beurteilung.</p>
+        <p>Die behandelnde Person hat alle automatisch ermittelten Ergebnisse vor ihrer Verwendung anhand der Patientenangaben und klinischen Befunde auf Richtigkeit und Plausibilität zu prüfen.</p>
+        <p>Ob und welche medizinischen Maßnahmen angezeigt sind, entscheidet die behandelnde Person in eigener Verantwortung nach pflichtgemäßem fachlichem Ermessen.</p>
+      </div>
+      <button class="button primary full" type="button" data-action="accept-report-notice">Ich akzeptiere</button>
+    </div>
+  </dialog>
   <dialog id="languageDialog" class="dialog" aria-labelledby="languageTitle">
     <form class="dialog-card" id="languageForm">
       <h2 id="languageTitle">Sprachen</h2>

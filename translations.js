@@ -1,6 +1,29 @@
 // Deutsche Originaltexte → English, Español, Français, Українська, العربية.
 // Arbeitsübersetzungen. Keine validierten Instrumentenfassungen.
 const translations = {
+  "Hinweis zur Auswertung": ["Notice on interpreting results", "Aviso sobre la interpretación de los resultados", "Avis sur l’interprétation des résultats", "Застереження щодо оцінки результатів", "تنبيه بشأن تفسير النتائج"],
+  "Sämtliche angezeigten Werte, Bewertungen und Diagnosevorschläge haben ausschließlich empfehlenden Charakter. Sie ersetzen keine eigenständige fachliche Beurteilung.": [
+    "All displayed values, assessments and suggested diagnoses are advisory only. They do not replace independent clinical judgement.",
+    "Todos los valores, evaluaciones y diagnósticos propuestos tienen carácter meramente orientativo. No sustituyen el criterio clínico independiente.",
+    "Les valeurs, évaluations et propositions diagnostiques affichées sont fournies à titre indicatif uniquement. Elles ne remplacent pas une appréciation clinique indépendante.",
+    "Усі наведені значення, оцінки та запропоновані діагнози мають виключно рекомендаційний характер. Вони не замінюють самостійної фахової оцінки.",
+    "جميع القيم والتقييمات والتشخيصات المقترحة المعروضة ذات طابع استرشادي فقط، ولا تحل محل التقدير المهني المستقل."
+  ],
+  "Die behandelnde Person hat alle automatisch ermittelten Ergebnisse vor ihrer Verwendung anhand der Patientenangaben und klinischen Befunde auf Richtigkeit und Plausibilität zu prüfen.": [
+    "Before using any automatically generated results, the treating clinician must verify their accuracy and plausibility against the patient’s responses and clinical findings.",
+    "Antes de utilizar los resultados generados automáticamente, el profesional tratante debe comprobar su exactitud y plausibilidad a partir de las respuestas del paciente y los hallazgos clínicos.",
+    "Avant toute utilisation, le praticien doit vérifier l’exactitude et la plausibilité de tous les résultats générés automatiquement au regard des réponses du patient et des constatations cliniques.",
+    "Перед використанням усіх автоматично отриманих результатів фахівець, який проводить лікування, зобов’язаний перевірити їхню правильність і правдоподібність на підставі відповідей пацієнта та даних клінічного огляду.",
+    "يجب على الممارس المعالج التحقق من دقة جميع النتائج المستخرجة آليًا ومعقوليتها في ضوء إجابات المريض ونتائج الفحص السريري قبل استخدامها."
+  ],
+  "Ob und welche medizinischen Maßnahmen angezeigt sind, entscheidet die behandelnde Person in eigener Verantwortung nach pflichtgemäßem fachlichem Ermessen.": [
+    "The treating clinician is responsible for determining whether medical intervention is indicated and which measures are appropriate, exercising professional judgement in accordance with their duties.",
+    "Corresponde al profesional tratante decidir, bajo su propia responsabilidad y conforme a sus deberes y criterio profesional, si procede una intervención médica y qué medidas están indicadas.",
+    "Il appartient au praticien de déterminer, sous sa propre responsabilité, selon son jugement professionnel et dans le respect de ses obligations, si une intervention médicale est indiquée et quelles mesures sont appropriées.",
+    "Фахівець, який проводить лікування, під власну відповідальність і відповідно до своїх професійних обов’язків самостійно вирішує, чи є показання до медичного втручання та які саме заходи доцільні.",
+    "يقرر الممارس المعالج على مسؤوليته ووفقًا لتقديره المهني والتزاماته ما إذا كان التدخل الطبي مطلوبًا وما التدابير المناسبة."
+  ],
+  "Ich akzeptiere": ["I accept", "Acepto", "J’accepte", "Приймаю", "أوافق"],
   "Letzter Versions-abgleich": ["Last version check", "Última comprobación de versión", "Dernière vérification de version", "Остання перевірка версії", "آخر تحقق من الإصدار"],
   "Es wird ein Update benötigt.": ["An update is required.", "Se necesita una actualización.", "Une mise à jour est nécessaire.", "Потрібне оновлення.", "يلزم إجراء تحديث."],
   "CMD-Screening": ["TMD screening", "Cribado de DTM", "Dépistage des DTM", "Скринінг СНЩС", "تحري اضطرابات الفك"],
