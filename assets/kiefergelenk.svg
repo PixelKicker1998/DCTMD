@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>DCTMD – Kiefergelenk</title>
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#285cff"/>
+      <stop offset="1" stop-color="#123cb9"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#blue)" d="M0 0H512V512H0Z"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="21" d="M275 88C322 110 340 145 343 183L390 247Q394 255 384 259L356 267 353 295 314 295"/>
+    <path stroke-width="32" d="M171 229L188 318Q192 337 212 345L312 384Q351 398 351 359V341"/>
+    <path stroke="#7eeaff" stroke-width="22" d="M100 217A72 72 0 0 1 232 184"/>
+  </g>
+  <circle cx="171" cy="229" r="36" fill="#fff"/>
+</svg>

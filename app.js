@@ -788,6 +788,7 @@
     render();
   });
   function render(){
+    if(versionCheck.locked)return;
     document.querySelectorAll('iframe[title="Dossier-Druckansicht"]').forEach(frame=>frame.remove());
     const pages=flow(),total=pages.length;
     const index=Math.max(0,Math.min(state.page,total-1)),p=pages[index];
@@ -822,7 +823,7 @@
         ${patient?menuButton('interrupt','Für Praxisteam unterbrechen'):staff?menuButton('lock','Praxisbereich sperren'):''}
       </div>
       ${exam||review||patient?`<h2 class="sections-title">Abschnitte</h2><nav class="step-list" aria-label="Abschnitte">${steps}</nav>`:''}
-      <div class="drawer-actions">${brandImage()}<h2>App</h2><p id="offlineStatus" role="status">${esc(window.DCTMDOfflineStatus||'Offline-Verfügbarkeit wird geprüft …')}</p>${patient?'':menuButton('install-app','App installieren')}</div>`;
+      <div class="drawer-actions">${brandImage()}<h2 class="app-identity"><img width="32" height="32" src="assets/icon-192.png?v=15" alt="">DCTMD</h2><p id="offlineStatus" role="status">${esc(window.DCTMDOfflineStatus||'Offline-Verfügbarkeit wird geprüft …')}</p>${patient?'':menuButton('install-app','App installieren')}</div>`;
     document.querySelector('#sectionLabel').textContent=role;
     document.querySelector('#progressText').textContent=locked||p===entry&&!v('screenPain')?'':`${index+1} / ${total}`;
     document.querySelector('#progressBar').style.width=p===entry&&!v('screenPain')?'0%':`${100*(index+1)/total}%`;
@@ -838,6 +839,7 @@
     app.querySelectorAll('.card').forEach(c=>c.classList.add('m-nolift'));
     document.querySelectorAll('.button,.nav-button,.tool-button').forEach(b=>b.classList.add('btn'));
     i18n.render(patient||state.stage==='returned'?state.patientLanguage:systemLanguage,systemLanguage);
+    versionCheck.updateFooter();
     app.focus({preventScroll:true});
     window.scrollTo(0,0);
     requestAnimationFrame(()=>window.scrollTo(0,0));
@@ -1158,6 +1160,7 @@
     if(key==='screenPain'){render();document.getElementById(f.id)?.focus({preventScroll:true});}
   });
   document.addEventListener('click',e=>{
+    if(versionCheck.locked)return;
     const button=e.target.closest('button');if(!button)return;
     const action=button.dataset.action;
     if(button.dataset.goto!==undefined){
@@ -1275,5 +1278,18 @@
     }
     showSplash();
   }
-  start();
+  function suspend(){
+    unlocked=false;
+    editingLanguages=false;
+    clearCodes();
+    clearTransfer();
+    clearTimeout(splashTimer);
+    dismissDrawer();
+    document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+    document.querySelectorAll('iframe[title="Dossier-Druckansicht"]').forEach(frame=>frame.remove());
+    document.querySelector('#workflowContent').replaceChildren();
+    app.replaceChildren();
+    document.body.classList.remove('has-dossier','is-provider');
+  }
+  versionCheck.start(start,suspend);
 })();

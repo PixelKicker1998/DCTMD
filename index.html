@@ -11,8 +11,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="DCTMD">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/icon-192.png">
-  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="icon" href="assets/icon-192.png?v=15">
+  <link rel="apple-touch-icon" href="assets/icon-192.png?v=15">
   <title>DCTMD</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="workspace.css">
@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="print.css" media="print">
 </head>
 <body>
+  <div id="updateNotice" role="alert" tabindex="-1" translate="no"></div>
   <!-- Software workspace · white-link-blue · Funnel · clinical task flow. -->
   <a class="skip-link" href="#app">Zum Fragebogen</a>
 
@@ -31,7 +32,9 @@
   </div>
 
   <button id="workflowToggle" class="workflow-toggle" type="button" data-action="open-menu" aria-label="Seitenmenü öffnen" aria-haspopup="dialog" aria-controls="workflow" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
-  <dialog id="workflow" class="workflow" aria-label="Seitenmenü"><div class="drawer-heading"><span>Seitenmenü</span><button type="button" class="drawer-close" data-action="close-menu" aria-label="Seitenmenü einklappen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="workflowContent"></div></dialog>
+  <dialog id="workflow" class="workflow" aria-label="Seitenmenü"><div class="drawer-heading"><span>Seitenmenü</span><button type="button" class="drawer-close" data-action="close-menu" aria-label="Seitenmenü einklappen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="workflowContent"></div>
+    <p id="versionContact" hidden>Letzter Versions-abgleich<br><time translate="no"></time></p>
+  </dialog>
   <main id="app" class="app" tabindex="-1"></main>
 
   <nav class="bottom-nav" aria-label="Seitennavigation">
@@ -118,6 +121,7 @@
   <script src="instruments.js"></script>
   <script src="diagnosis.js"></script>
   <script src="scores.js"></script>
+  <script src="version-check.js"></script>
   <script src="app.js"></script>
   <script src="pwa.js"></script>
   <script type="module" src="assets/motion/motion.js"></script>

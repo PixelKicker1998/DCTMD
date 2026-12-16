@@ -8,7 +8,8 @@
 .workflow-toggle:active{transform:translateY(0) scale(.96)}
 dialog.workflow{position:fixed;inset:16px auto 16px 16px;margin:0;width:min(336px,calc(100vw - 32px));height:calc(100dvh - 32px);max-width:none;max-height:none;padding:0;border:1px solid #dbe2ed;border-radius:20px;box-shadow:0 20px 70px #17243a24;background:#fbfcfe;overflow:auto;z-index:50;opacity:0;transform:translate(-12px,-12px) scale(.94);transform-origin:24px 24px;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1)}
 dialog.workflow:not([open]){display:none}
-dialog.workflow[open]{display:block}
+dialog.workflow[open]{display:flex;flex-direction:column}
+dialog.workflow> *{flex:none}
 dialog.workflow.drawer-open{opacity:1;transform:translate(0,0) scale(1)}
 dialog.workflow::backdrop{background:#15243b00;backdrop-filter:blur(0);transition:background .24s ease,backdrop-filter .24s ease}
 dialog.workflow.drawer-open::backdrop{background:#15243b35;backdrop-filter:blur(3px)}
@@ -47,3 +48,13 @@ dialog.workflow.drawer-open::backdrop{background:#15243b35;backdrop-filter:blur(
 @media(max-width:740px){.case-menu{inset:0;margin:auto;width:calc(100% - 32px);max-width:420px;max-height:calc(100dvh - 32px)}}
 @media(prefers-reduced-motion:reduce){.case-menu{animation:none}}
 @media print{.case-menu{display:none!important}}
+
+.drawer-actions .app-identity{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.app-identity img{border-radius:8px}
+#versionContact{margin:auto 0 0;padding:0 28px 22px;font-size:12px;line-height:1.55;color:#6b7482}
+#versionContact time{font-variant-numeric:tabular-nums}
+#updateNotice{display:none}
+html[data-update-required] body>:not(#updateNotice){display:none!important}
+html[data-update-required] body{margin:0;padding:0;background:white}
+html[data-update-required] #updateNotice{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:24px;box-sizing:border-box;font-size:20px;text-align:center;color:#233b5b;outline:0}
+

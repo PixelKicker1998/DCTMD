@@ -27,6 +27,16 @@ Die App startet direkt aus dem Cache, auch wenn eine Verbindung nur hängt. Neue
 
 Ein direktes Öffnen der HTML-Datei über file:// ist zur Ansicht möglich, unterstützt aber keine PWA-Installation. Die App registriert den Service Worker ausschließlich über HTTPS.
 
+### Versionsabgleich und Offline-Frist
+
+Die installierte App und die [Originalseite](https://pixelkicker1998.github.io/DCTMD/) prüfen bei jedem Start, bei der Rückkehr in den Vordergrund und nach Wiederherstellung der Verbindung die Erreichbarkeit der Originalseite. Bei dauerhaft geöffneter App wird spätestens alle zwölf Stunden geprüft. Die lokale Dateivorschau führt diesen Abgleich nicht aus.
+
+Nur eine erfolgreiche Antwort der Originalseite mit DCTMD-Titel und Manifest-Verweis zählt. Der Abruf umgeht den Offline-Cache und sendet weder Fallinhalte noch Praxiscode mit. Der kleine graue Eintrag am Ende des Seitenmenüs zeigt den letzten erfolgreichen Kontakt in Ortszeit einschließlich Sekunden. Ein Strich bedeutet, dass es bisher keine Bestätigung gab.
+
+Nach 30 Tagen (720 Stunden) ohne erfolgreichen Kontakt zeigt die App ausschließlich „Es wird ein Update benötigt.“ Beim ersten Start dieser Version ohne vorhandenen Zeitstempel beginnt die Frist mit diesem Start. Die Sperre gilt auch für den Export. Sichern Sie Fälle rechtzeitig und planen Sie für offline genutzte Geräte regelmäßig eine Verbindung zur Originalseite ein.
+
+Die gespeicherten Falldaten bleiben erhalten. Bei geöffneter Sperransicht wird der Kontakt einmal pro Minute erneut versucht. Sobald die Prüfung erfolgreich ist, startet die Anwendung wieder mit der üblichen Zugangskontrolle. Die Freigabe erfordert Erreichbarkeit, keinen Wechsel der Versionsnummer. Die Prüfung verwendet Gerätezeit und lokalen Browserspeicher. Sie ist kein manipulationssicherer Lizenzdienst.
+
 ## Praxiscode und Praxislogo
 
 Beim ersten Start legt das Praxisteam einen vierstelligen Code fest und wiederholt ihn zur Bestätigung. Auch eine führende Null ist möglich. Wenn bereits ein lokaler Fall aus der bisherigen Version vorliegt, wird zur Umstellung einmalig der bisherige Praxiscode verlangt. Bei einer laufenden Patienteneingabe erfolgt diese Einrichtung erst beim nächsten Zugang zum Praxisbereich.
@@ -107,7 +117,7 @@ Der Kopf der Übersichtsseiten und des Antwortprotokolls nennt die gewählten Mo
 
 Ältere JSON-Fälle werden zur Prüfung in der Aufnahme geöffnet. Frühere SF 5–7 werden SF 8–10 zugeordnet. Frühere „Beide Bögen“ entsprechen allen drei Modulen, „DC/TMD mit Achse II“ entspricht FUA und Achse II. Die allgemeinen Fragen 1–21 gehören jetzt zum Screening. Ältere Angaben bleiben im gespeicherten Fall erhalten. Vorhandene Befunde und Zuordnungen vor Übernahme prüfen.
 
-Die automatischen Prüfungen laufen ab dem Projektordner mit `node tests/verify.cjs`, `node tests/diagnosis.cjs` und `node tests/offline.cjs`. Vor dem Praxiseinsatz sind Abgleich, Freigabe und klinische Validierung durch das verantwortliche Team erforderlich.
+Die automatischen Prüfungen laufen ab dem Projektordner mit `node tests/verify.cjs`, `node tests/diagnosis.cjs`, `node tests/offline.cjs` und `node tests/version-check.cjs`. Vor dem Praxiseinsatz sind Abgleich, Freigabe und klinische Validierung durch das verantwortliche Team erforderlich.
 
 
 ## Lokale Daten

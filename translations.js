@@ -1,6 +1,8 @@
 // Deutsche Originaltexte → English, Español, Français, Українська, العربية.
 // Arbeitsübersetzungen. Keine validierten Instrumentenfassungen.
 const translations = {
+  "Letzter Versions-abgleich": ["Last version check", "Última comprobación de versión", "Dernière vérification de version", "Остання перевірка версії", "آخر تحقق من الإصدار"],
+  "Es wird ein Update benötigt.": ["An update is required.", "Se necesita una actualización.", "Une mise à jour est nécessaire.", "Потрібне оновлення.", "يلزم إجراء تحديث."],
   "CMD-Screening": ["TMD screening", "Cribado de DTM", "Dépistage des DTM", "Скринінг СНЩС", "تحري اضطرابات الفك"],
   "Ihre Beschwerden": ["Your symptoms", "Sus síntomas", "Vos symptômes", "Ваші симптоми", "الأعراض التي تشعر بها"],
   "Bitte beantworten Sie die folgende Frage. Ihre Angaben bleiben auf diesem Gerät.": ["Please answer the following question. Your answers stay on this device.", "Responda a esta pregunta. Sus respuestas se guardan en este dispositivo.", "Répondez à cette question. Vos réponses restent sur cet appareil.", "Дайте відповідь на запитання. Ваші відповіді залишаються на цьому пристрої.", "يرجى الإجابة عن السؤال التالي. تبقى إجاباتك على هذا الجهاز."],
