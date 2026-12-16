@@ -97,6 +97,18 @@ Bei Bedarf ergänzt der Untersucher die Seitenzuordnung früherer oder intermitt
 - **OBC** summiert Fragen 1–21 mit jeweils 0–4 Punkten zu einem Gesamtwert von 0–84. Als zusätzliche praxisinterne Unterscores erscheinen „Schlafbruxismus“ aus Fragen 1–2 (0–8) und „Wachbruxismus“ aus Fragen 3–21 (0–76). Jede Summe erfordert alle zugehörigen Angaben. Fehlt beispielsweise Frage 2, bleiben Gesamtwert und Schlafwert offen. Der Wachwert kann trotzdem berechnet werden. Der [OBC-Fragebogen](https://www.aadsm.org/docs/Oral-Behavior-Checklist.pdf#page=1) erfasst auch die Schlafposition und weitere orale Gewohnheiten. Die Unterscores allein erlauben keine Bruxismusdiagnose.
 - Bei positiver Antwort auf PHQ-9-Frage 9 erscheint nach Freischaltung ein hervorgehobener Hinweis für das Team, auch bei unvollständiger Summe. Es erfolgt keine externe Benachrichtigung. Siehe [VA/DoD-Leitlinie, Anhang I](https://www.healthquality.va.gov/HEALTHQUALITY/guidelines/MH/mdd/VADODMDDCPGFinal508.pdf#page=130).
 
+## Werkzeuge
+
+Im freigeschalteten Praxisbereich öffnet das Seitenmenü unter „Werkzeuge“ zwei lokale Auswertungen. Nach der Dateiauswahl wird der Praxiscode einmal für die Auswahl abgefragt. Für verschlüsselte Dateien muss der Code beim Export derselbe gewesen sein. Der laufende Fall bleibt unverändert. „Andere Dateien“ und das Schließen des Fensters verwerfen die eingelesenen Daten und die Textänderungen.
+
+**Eintrag generieren** öffnet eine Fall-JSON. Der Text enthält je nach Modulauswahl Datum, Untersucher, ausgewählte Symptome, Funktionsmaße, vom Behandler gewählte Diagnosen und berechenbare Scores. Unbestätigte Diagnosevorschläge werden ausgelassen. Name und Geburtsdatum stehen zur Kontrolle über dem Textfeld. Sie werden nicht automatisch mitkopiert. Den Text vor der Übernahme in die Patientenakte prüfen und nach Bedarf bearbeiten. Wenn der Browser die Zwischenablage sperrt, wird der Text für manuelles Kopieren markiert.
+
+**Verlaufskontrolle** vergleicht mindestens zwei Dateien mit übereinstimmendem Vor- und Nachnamen und Geburtsdatum. Die Zuordnung vor Verwendung prüfen. Für FUA zählt das Untersuchungsdatum, ersatzweise und für alle anderen Module das Aufnahmedatum. Termine am selben Tag stehen in Auswahlreihenfolge. Identische Vergleichsdaten am selben Tag werden als mögliche Dubletten abgewiesen.
+
+Über das Auswahlfeld oder den Namen in der Tabelle lässt sich die große Verlaufskurve wechseln. „Termine“ zeigt die Einzelwerte und den Unterschied zum direkten Vortermin. Der Abstand auf der horizontalen Achse entspricht jeweils einem Termin. Die Übersicht enthält pro Messgröße den ersten und letzten verfügbaren Wert, die Differenz, den arithmetischen Mittelwert, Minimum, Maximum und die Anzahl gültiger Messwerte. Fehlende Werte werden übersprungen und unterbrechen die Linie. Prozentänderungen erscheinen bei positivem Startwert und nicht negativem Endwert. Der GCPS-Grad bleibt eine Angabe je Termin. Es erfolgt keine automatische Einordnung als Besserung oder Verschlechterung.
+
+„Verlaufsbericht · PDF“ öffnet den Druckdialog für die ausgewählte Kurve, die Messgrößenübersicht und die Einzelwerte. Dort „Als PDF sichern“ bzw. „Als PDF speichern“ wählen. Der Bericht enthält personenbezogene Angaben.
+
 ## Berichte und Fallexport
 
 - **CMD-Kurzbericht · PDF** enthält die Zusammenfassung und die zweite Übersichtsseite ohne Antwortprotokoll. Bei FUA erscheinen die markierten Flussdiagramme mit automatischen Vorschlägen für rechts und links auf Seite 2. Die Behandlerauswahl steht auf Seite 1. Bei fehlender Auswahl sind Vorschläge gekennzeichnet. Das Radarprofil erscheint bei gemeinsam ausgewählten GCPS und PHQ-4. Ohne FUA und ohne Radarprofil genügt eine Seite, gegebenenfalls mit Schmerzzeichnung.
@@ -117,7 +129,7 @@ Der Kopf der Übersichtsseiten und des Antwortprotokolls nennt die gewählten Mo
 
 Ältere JSON-Fälle werden zur Prüfung in der Aufnahme geöffnet. Frühere SF 5–7 werden SF 8–10 zugeordnet. Frühere „Beide Bögen“ entsprechen allen drei Modulen, „DC/TMD mit Achse II“ entspricht FUA und Achse II. Die allgemeinen Fragen 1–21 gehören jetzt zum Screening. Ältere Angaben bleiben im gespeicherten Fall erhalten. Vorhandene Befunde und Zuordnungen vor Übernahme prüfen.
 
-Die automatischen Prüfungen laufen ab dem Projektordner mit `node tests/verify.cjs`, `node tests/diagnosis.cjs`, `node tests/offline.cjs` und `node tests/version-check.cjs`. Vor dem Praxiseinsatz sind Abgleich, Freigabe und klinische Validierung durch das verantwortliche Team erforderlich.
+Die automatischen Prüfungen laufen ab dem Projektordner mit `node tests/verify.cjs`, `node tests/case-tools.cjs`, `node tests/diagnosis.cjs`, `node tests/offline.cjs` und `node tests/version-check.cjs`. Vor dem Praxiseinsatz sind Abgleich, Freigabe und klinische Validierung durch das verantwortliche Team erforderlich.
 
 
 ## Lokale Daten

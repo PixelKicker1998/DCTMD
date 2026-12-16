@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="assets/motion/motion.css">
   <link rel="stylesheet" href="drawer.css">
   <link rel="stylesheet" href="dossier.css">
+  <link rel="stylesheet" href="case-tools.css">
   <link rel="stylesheet" href="print.css" media="print">
 </head>
 <body>
@@ -113,6 +114,27 @@
       <button class="button full" type="button" data-action="cancel-handover">Abbrechen</button>
     </div>
   </dialog>
+  <dialog id="caseTools" class="dialog" aria-labelledby="toolsTitle">
+    <div class="tools-head">
+      <h2 id="toolsTitle">Werkzeuge</h2>
+      <button class="dialog-close" type="button" data-tool="close" aria-label="Schließen">×</button>
+    </div>
+    <div id="toolsPicker">
+      <p>Die Dateien werden lokal ausgewertet. Der geöffnete Fall bleibt unverändert.</p>
+      <label class="case-picker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14v-9M9 15l1-4 9-9 3 3-9 9zM17 4l3 3"/></svg>
+        <span><strong>Eintrag generieren</strong><small>Eine Fall-JSON auswählen und den Befundtext kopieren.</small></span>
+        <input type="file" id="entryFile" accept=".json,application/json">
+      </label>
+      <label class="case-picker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg>
+        <span><strong>Verlaufskontrolle</strong><small>Mindestens zwei Fall-JSONs derselben Person auswählen.</small></span>
+        <input type="file" id="timelineFiles" accept=".json,application/json" multiple>
+      </label>
+      <div id="toolsStatus" role="status" translate="no"></div>
+    </div>
+    <div id="toolsResult" translate="no" hidden></div>
+  </dialog>
   <dialog id="caseMenu" class="dialog case-menu" aria-labelledby="caseMenuTitle"><div class="dialog-card">
     <button class="dialog-close" type="button" data-action="close-case-menu" aria-label="Fallmanagement schließen">×</button>
     <h2 id="caseMenuTitle">Fallmanagement</h2><p>Fallaktionen werden mit dem Praxiscode bestätigt.</p>
@@ -150,6 +172,8 @@
   <script src="instruments.js"></script>
   <script src="diagnosis.js"></script>
   <script src="scores.js"></script>
+  <script src="case-analysis.js"></script>
+  <script src="case-tools.js"></script>
   <script src="version-check.js"></script>
   <script src="app.js"></script>
   <script src="pwa.js"></script>

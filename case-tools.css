@@ -1,0 +1,102 @@
+/* Dedicated practice tools, also used in the isolated comparison print document. */
+#caseTools{width:min(530px,calc(100% - 24px));max-width:none;max-height:92vh;max-height:92dvh;background:#fff;border-radius:16px;box-shadow:0 24px 80px #17243a30;overflow:auto;overscroll-behavior:contain;color:#19232f}
+#caseTools.tools-wide{width:min(1024px,calc(100% - 24px))}
+#caseTools [hidden]{display:none}
+.tools-head{position:relative;padding:26px 28px 0}
+.tools-head h2{font-size:26px;font-weight:600;letter-spacing:-.03em;line-height:1.28;margin:0;padding-inline-end:38px}
+.tools-head .dialog-close{top:16px;inset-inline-end:16px}
+#toolsPicker,#toolsResult{padding:16px 28px 28px}
+#toolsPicker p,.tool-hint{font-size:14px;color:#526174;line-height:1.5;margin:0 0 16px}
+#toolsPicker .case-picker{display:flex;align-items:center;gap:17px;padding:20px 16px;cursor:pointer;margin:12px 0 0;border:1px solid #d6deea;border-radius:12px;line-height:1.35}
+#toolsPicker .case-picker:hover,#toolsPicker .case-picker:focus-within{background:#f4f7ff;border-color:#789fef}
+#toolsPicker svg{width:26px;flex:none;stroke:#2454bc;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6;fill:none}
+#toolsPicker strong{font-size:17px;font-weight:600;color:#1c418b}
+#toolsPicker small{display:block;color:#546378;font-size:14px;margin-top:4px;font-weight:400}
+#toolsStatus:not(:empty),#toolFeedback:not(:empty),.tool-alert{font-size:14px;line-height:1.5;margin:12px 0;padding:12px 14px;background:#fff4e0;color:#7e450d;border-radius:8px;overflow-wrap:anywhere}
+#toolFeedback:not(:empty){background:#edf4ff;color:#1c418b}
+.tools-bar{display:flex;gap:10px;justify-content:space-between;margin-bottom:16px}
+.tools-person{display:flex;align-items:baseline;gap:6px 18px;font-size:14px;color:#526174;flex-wrap:wrap;border-top:2px solid #2859bd;padding:12px 0;overflow-wrap:anywhere}
+.tools-person strong{font-size:17px;color:#19232f}
+.tools-person>:last-child{margin-inline-start:auto}
+#toolsResult .tools-label,#toolsResult h3{display:block;margin:15px 0 12px;font-weight:600;font-size:17px}
+#entryText{display:block;width:100%;height:46vh;min-height:180px;resize:vertical;line-height:1.55;padding:16px;border:1px solid #bccadc;border-radius:10px;font-size:16px;font-family:inherit;color:#19232f}
+.trend-panel{border:1px solid #dce4ef;border-radius:12px;overflow:hidden}
+.trend-select{display:flex;align-items:center;gap:16px;padding:12px 18px;background:#f3f6fc}
+.trend-select label{font-size:14px;font-weight:600;margin:0}
+#trendMetric{margin:0;min-width:0;flex:1;background-color:white;border:1px solid #b9c9e2;border-radius:8px;padding:9px 14px;min-height:44px;font-size:16px;color:#143d90;font-weight:600}
+#trendPlot dl{margin:16px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#trendPlot dt{color:#576579;font-size:13px;font-weight:500}
+#trendPlot dd{margin:4px 0 0;font-weight:600;font-size:19px;font-variant-numeric:tabular-nums}
+#trendPlot dd small,.tools-print dd small{display:block;color:#526174;font-size:12px;font-weight:400;margin-top:3px}
+.tools-print dd small{font-size:8pt}
+.trend-chart{padding:0 10px 12px;overflow:auto}
+.main-trend{display:block;margin:auto;width:100%;max-width:740px;min-width:540px;font:13px system-ui;fill:#526174}
+.graph-value{fill:#133f92;font-weight:600}
+.mini-trend{display:block;width:100px}
+.trend-details{margin:12px 0 24px;border-bottom:1px solid #dee4ee}
+.trend-details summary{padding:12px 0;font-size:15px;color:#2253b2;font-weight:600;cursor:pointer}
+.tools-table-wrap{overflow:auto}
+.tools-table{width:100%;border-spacing:0;border-collapse:collapse;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums;color:#233249}
+.tools-table th,.tools-table td{text-align:end;padding:10px 8px;white-space:nowrap;border-bottom:1px solid #e1e7f0}
+.tools-table th{font-weight:550}
+.tools-table thead th{background:#f3f6fc;color:#526174;white-space:normal;font-size:13px}
+.tools-table th:first-child{text-align:start}
+.tools-table td small{display:block;color:#526174;font-size:12px}
+.tools-summary th:first-child{white-space:normal}
+.tools-summary button{font:inherit;text-align:start;padding:4px 0;cursor:pointer;color:#194ab1;background:none;border:0;min-width:130px}
+.tools-summary tr:has([aria-pressed=true]){background:#edf4ff}
+.tools-summary button:hover{text-decoration:underline}
+#caseTools .tools-table tr:has(button):hover{background:#f4f7ff}
+@media screen and (max-width:640px){
+ .tools-head{padding:20px 14px 0}
+ .tools-head h2{font-size:22px}
+ .tools-head .dialog-close{top:10px;inset-inline-end:8px}
+ #toolsPicker,#toolsResult{padding:14px}
+ .tools-bar{gap:6px}
+ .tools-bar .button{font-size:14px;flex:1;line-height:1.25;min-height:46px;height:auto;white-space:normal;padding:10px 6px}
+ .tools-person>:last-child{margin-inline-start:0}
+ .tools-person strong{width:100%}
+ .trend-select{display:block;padding:10px}
+ #trendMetric{margin-top:5px;width:100%;padding-inline:6px}
+ #trendPlot dl{grid-template-columns:1fr 1fr;margin:12px}
+ #trendPlot dd{font-size:16px}
+ .tools-table{font-size:13px}
+ .tools-table th:first-child{position:sticky;inset-inline-start:0;background:#f6f8fc;max-width:128px}
+ .tools-summary button{min-width:100px}
+}
+.tools-print{margin:0;color:#19232f;font:10pt/1.35 system-ui}
+.tools-print header{display:flex;align-items:center;justify-content:space-between;color:#2253b2}
+.tools-print h1{font-size:19pt;margin:0 0 3mm;color:#19232f}
+.tools-print h2{font-size:13pt;margin:4mm 0 2mm;break-after:avoid}
+.tools-print .practice-logo{max-width:45mm;max-height:16mm}
+.tools-print .tools-person,.tools-print .tools-person strong{font-size:10pt}
+.tools-print .tool-hint,.tools-print .tool-alert{font-size:8.5pt;margin:2mm 0}
+.tools-print .main-trend{max-width:164mm;min-width:0;break-inside:avoid}
+.tools-print .tools-table-wrap{overflow:visible}
+.tools-print .tools-table,.tools-print .tools-table thead th{font-size:8pt}
+.tools-print .tools-table td,.tools-print .tools-table th{white-space:normal;padding:1mm .9mm;overflow-wrap:anywhere}
+.tools-print .trend-break th:first-child{width:31%}
+.tools-print .tools-table tr{break-inside:avoid}
+.tools-print .tools-table td small{font-size:7.5pt}
+.tools-print .mini-trend{width:17mm}
+.tools-print .trend-break{break-before:page}
+.tools-print .trend-break h2{margin-top:1mm}
+.tools-print .trend-break .tools-person{padding:1.5mm 0}
+.tools-print .tools-table.tools-summary :is(td,th){padding:.55mm .8mm;line-height:1.15}
+.tools-print .trend-inline{break-inside:avoid}
+.tools-print dl{display:flex;justify-content:space-between;gap:3mm;margin:3mm 0;padding:3mm;background:#f2f6fc}
+.tools-print dt{color:#526174;font-size:8pt}
+.tools-print dd{font-weight:600;margin:1mm 0 0;font-size:11pt}
+@media print{
+ @page{size:A4;margin:13mm}
+ .tools-print{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+.main-trend.compact{display:none}
+#caseTools.tools-wide .tools-head{position:sticky;top:0;z-index:2;background:white;padding-block:20px 14px}
+.tools-wide #toolsResult{padding-top:0}
+@media screen and (max-width:640px){
+ .trend-chart .main-trend{display:none}
+ .trend-chart .main-trend.compact{display:block;min-width:0}
+ #caseTools.tools-wide .tools-head{padding-block:18px 12px}
+ #trendMetric{height:44px}
+}

@@ -549,7 +549,7 @@
       const showProposal=!Object.hasOwn(state.values,key)&&proposed.length;
       return `<div><h4>${dxTitles[i]}</h4><p>${showProposal?'<b>Vorschlag · </b>'+dxNames(proposed):dxNames(selected)||'Offen'}</p></div>`;
     }).join(''):'';
-    const measures=[['openPainFree','Schmerzfreie Öffnung'],['openActive','Max. aktive Öffnung'],['openPassive','Max. passive Öffnung'],['lateralR','Rechts lateral'],['lateralL','Links lateral'],['protrusion','Protrusion'],['overjet','Overjet'],['overbite','Overbite']];
+    const {measures}=caseAnalysis;
     const {axis,gcps,phq,drawing:includeDrawing}=selection();
     const withRadar=gcps&&phq;
     const rows=[...s.profile];
@@ -905,6 +905,7 @@
         ${review||state.started&&!exam?menuButton('clinic',backLabel()):''}
         ${(exam||review)&&has('fua')&&!report?menuButton('results','Auswertung'):''}
         ${menuButton('open-case-menu','Fallmanagement')}
+        ${menuButton('tools','Werkzeuge')}
       </div>`:''}
       <div class="settings-actions">
         ${menuButton('languages','Sprachen') }
@@ -972,7 +973,7 @@
     }catch{toast('Lokaler Speicher ist nicht verfügbar.');return;}
     const setup=record===null,legacy=setup&&existingCase;
     codeRequest={record,legacy,action,file};
-    document.querySelector('#codeTitle').textContent=setup?'Praxiscode festlegen':action==='languages'?'Sprachen':action==='export'?'Fall speichern':action==='import'?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
+    document.querySelector('#codeTitle').textContent=setup?'Praxiscode festlegen':action==='tools'?'Werkzeuge':action==='languages'?'Sprachen':action==='export'?'Fall speichern':action==='import'?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
     document.querySelector('#codeHint').textContent=setup?'Wählen Sie vier Ziffern für den Praxisbereich. Der Code gilt auf diesem Gerät für alle Fälle.':'Bitte geben Sie Ihren vierstelligen Praxiscode ein.';
     document.querySelector('#previousCode').hidden=oldCode.disabled=!legacy;
     document.querySelector('#repeatCode').hidden=codeConfirm.disabled=!setup;
@@ -1015,6 +1016,7 @@
     if(action==='languages')return editLanguages();
     if(action==='export')return exportJson(code);
     if(action==='import')return importJson(request.file,code);
+    if(action==='tools')return tools.read(request.file,code);
     if(action==='reset'){reset();return;}
     unlocked=true;
     if(state.stage==='returned'){
@@ -1024,6 +1026,10 @@
     else render();
     if(setup&&!branding?.logo&&state.stage==='intake')showBranding();
   }
+  const tools=createCaseTools({
+    practice,openPasscode,parseCase,reportNotice,esc,brandImage,moduleNames,diagnosisLabels,dxTitles,
+    language:()=>systemLanguage
+  });
   function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
   function fitReportPages(printDoc){
     return ['abstract','overview'].map(name=>fitSheet(printDoc,name)).filter(Boolean);
@@ -1267,6 +1273,7 @@
       return;
     }
     if(reportNotice.open){
+      if(tools.pending()&&action==='accept-report-notice'&&practice()){tools.accept();return;}
       if(action==='accept-report-notice'&&practice()&&state.stage==='clinic')render({reportAccepted:true});
       return;
     }
@@ -1308,6 +1315,7 @@
       if(valid()&&(action==='intake'||state.started))move(action);
       return;
     }
+    if(action==='tools'){dismissDrawer();tools.open();return;}
     if(action==='open-case-menu'){caseMenu.showModal();return;}
     if(action==='close-case-menu'){caseMenu.close();return;}
     if(action==='export-json')openPasscode('export');
@@ -1347,12 +1355,12 @@
   passcodeDialog.addEventListener('close',()=>{if(!passcodeDialog.open)clearCodes();});
   window.addEventListener('storage',e=>{
     if(e.key!==STORAGE_KEY&&e.key!==CODE_KEY&&e.key!==null)return;
-    axisDialog.close();
+    tools.close();axisDialog.close();
     closeFile();caseMenu.close();drawer.close();passcodeDialog.close();
     load();render();
   });
   window.addEventListener('pageshow',event=>{
-    if(event.persisted){axisDialog.close();closeFile();caseMenu.close();drawer.close();passcodeDialog.close();load();render();}
+    if(event.persisted){tools.close();axisDialog.close();closeFile();caseMenu.close();drawer.close();passcodeDialog.close();load();render();}
   });
   function showBranding(){if(branding?.logo)return;const preview=document.querySelector('#brandingPreview');preview.hidden=true;document.querySelector('#brandingError').textContent='';document.querySelector('#brandingDialog').showModal();}
   let splashTimer;
@@ -1388,6 +1396,7 @@
     showSplash();
   }
   function suspend(){
+    tools.close();
     unlocked=false;
     editingLanguages=false;
     clearCodes();
