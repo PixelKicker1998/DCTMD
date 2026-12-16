@@ -16,7 +16,7 @@
   let branding;
   try { branding=JSON.parse(localStorage.getItem(BRAND_KEY)||'null'); } catch { branding=null; }
   if(branding?.logo && !/^data:image\/(png|jpeg|webp);base64,/.test(branding.logo)) branding=null;
-  function openDrawer() { clearTimeout(drawerTimer); if(!drawer.open) drawer.showModal(); drawer.scrollTop=0; requestAnimationFrame(()=>drawer.classList.add('drawer-open')); drawerToggle.setAttribute('aria-expanded','true'); }
+  function openDrawer() { clearTimeout(drawerTimer); document.querySelectorAll('.nav-group[open]').forEach(group=>group.open=false); if(!drawer.open) drawer.showModal(); drawer.scrollTop=0; requestAnimationFrame(()=>drawer.classList.add('drawer-open')); drawerToggle.setAttribute('aria-expanded','true'); }
   function closeDrawer() { drawer.classList.remove('drawer-open'); drawerToggle.setAttribute('aria-expanded','false'); clearTimeout(drawerTimer); drawerTimer=setTimeout(()=>{drawer.close();drawerToggle.focus({preventScroll:true});},240); }
   function dismissDrawer(){
     clearTimeout(drawerTimer);
@@ -733,10 +733,11 @@
       return true;
     }catch{toast('Speichern fehlgeschlagen. Bitte Speicherplatz prüfen.');return false;}
   }
-  function move(stage,index=0){
+  function move(stage,index){
     const previous={...state};
     if(['review','patient'].includes(stage)&&state.stage==='clinic')state.examPage=state.page;
-    if(stage==='clinic'&&!index&&['review','returned'].includes(state.stage))index=state.examPage||0;
+    if(stage==='clinic'&&index===undefined&&['review','returned'].includes(state.stage))index=state.examPage||0;
+    index??=0;
     if(stage==='patient'&&previous.stage==='check')state.examPage=0;
     state.stage=stage;state.page=index;
     if(stage==='patient'){
@@ -750,6 +751,7 @@
     if(['patient','returned'].includes(stage)){unlocked=false;}
     if(drawer.open)closeDrawer();
     render();
+    return true;
   }
   function valid(){
     if(state.stage==='intake'&&!state.values.modules.length){
@@ -773,11 +775,48 @@
     }
     return true;
   }
+  const reportIndex=()=>has('fua')?clinic.length-1:0;
+  let reportAnchor='';
+  function enterClinical(index=0,anchor=''){
+    if(!state.started||!state.values.modules.length||!Number.isInteger(index)||index<0||index>reportIndex())return;
+    if(drawer.open)dismissDrawer();
+    const report=index===reportIndex();
+    if(practice()&&state.stage==='clinic'&&(state.page===reportIndex())===report){
+      if(report&&anchor)return scrollReport(anchor);
+      return move('clinic',index);
+    }
+    openPasscode('clinical',{index,anchor});
+  }
+  function scrollReport(anchor){
+    const target={answers:'.explicit-answers',overview:'.overview-sheet',summary:'.abstract-sheet'}[anchor];
+    if(target)requestAnimationFrame(()=>app.querySelector(target)?.scrollIntoView({block:'start'}));
+  }
+  function navigation(pages,index,patient,staff,exam,review,report){
+    const group=(name,active,locked,content)=>`<details class="nav-group" name="workflow-sections" ${active?'data-active':''}>
+      <summary><span>${name}</span>${locked?'<svg role="img" aria-label="Praxiscode erforderlich" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>':''}</summary>
+      <div class="step-list">${content}</div></details>`;
+    const steps=(list,action,current)=>list.map((q,i)=>`<button type="button" class="step ${i===current?'current':''}" data-action="${action}" data-index="${i}" ${i===current?'aria-current="step"':''}><span class="step-index">${i+1}</span><span>${q.title}</span></button>`).join('');
+    const ready=!!state.started&&state.values.modules.length>0;
+    const forms=patient?steps(pages,'patient-page',index):
+      (staff?menuButton('intake','Stammdaten und Übergabe')+
+        (exam||review?menuButton('resume-patient','Patienteneingabe freigeben'):'')+
+        (state.stage==='check'?menuButton('next','An Patient übergeben'):ready?'':menuButton('next','Patient anlegen'))+
+        (ready?steps(patientPages(),'review',review?index:-1):''):menuButton('unlock-intake','Praxisbereich öffnen'));
+    const link=(anchor,title)=>`<button type="button" class="menu-action" data-action="results" data-anchor="${anchor}">${title}<span aria-hidden="true">›</span></button>`;
+    const {gcps,phq}=selection();
+    const results=link('summary','Untersuchungsergebnisse')+
+      (has('fua')||gcps&&phq?link('overview',has('fua')?'Entscheidungswege':'Radarprofil'):'')+link('answers','Antwortprotokoll');
+    const before='<small>Bitte zuerst den Patienten anlegen.</small>';
+    return `<nav class="section-nav" aria-label="Abschnitte">
+      ${group('Fragebogen',patient||staff&&!exam,!patient&&!staff,forms)}
+      ${group('Untersuchung',exam&&!report,!exam||report,!ready?before:has('fua')?steps(clinic.slice(0,-1),'exam-page',exam&&!report?index:-1):'<small>FUA ist nicht ausgewählt.</small>')}
+      ${group('Auswertung',report,!report,ready?results:before)}</nav>`;
+  }
   function go(delta){
     if(!practice()&&state.stage!=='patient'){openPasscode();return;}
     if(!valid())return;
     if(state.stage==='intake'){
-      if(delta<0&&state.started)return move('clinic');
+      if(delta<0&&state.started)return enterClinical();
       if(delta>0)return move('check',1);
       return;
     }
@@ -791,8 +830,9 @@
     const pages=flow();
     if(delta>0&&state.page===pages.length-1){
       if(state.stage==='patient')return move('returned');
-      if(state.stage==='review')return move('clinic');
+      if(state.stage==='review')return enterClinical(has('fua')?state.examPage||0:0);
     }
+    if(state.stage==='clinic'&&pages[state.page+delta])return enterClinical(state.page+delta);
     if(pages[state.page+delta])move(state.stage,state.page+delta);
   }
   function menuButton(action,title){
@@ -897,13 +937,9 @@
       <div class="form-content">${body}</div></section>`;
     document.body.classList.toggle('is-provider',exam);
     document.body.classList.toggle('has-dossier',report&&!pending);
-    const steps=pages.map((q,i)=>`<button type="button" class="step ${i===index?'current':''}" data-goto="${i}" ${i===index?'aria-current="step"':''}><span class="step-index">${i+1}</span><span>${q.title}</span></button>`).join('');
     document.querySelector('#workflowContent').innerHTML=`<div class="workflow-top"><span class="workflow-label">${role}</span></div>
+      ${navigation(pages,index,patient,staff,exam,review,report)}
       ${staff?`<div class="practice-actions">
-        ${exam||review?menuButton('resume-patient','Patienteneingabe freigeben')+menuButton('intake','Stammdaten und Übergabe'):''}
-        ${exam?menuButton('review','Antworten ansehen'):''}
-        ${review||state.started&&!exam?menuButton('clinic',backLabel()):''}
-        ${(exam||review)&&has('fua')&&!report?menuButton('results','Auswertung'):''}
         ${menuButton('open-case-menu','Fallmanagement')}
         ${menuButton('tools','Werkzeuge')}
       </div>`:''}
@@ -912,7 +948,6 @@
         <small translate="no">${i18n.names[systemLanguage]} · ${i18n.names[state.patientLanguage]}</small>
         ${patient?menuButton('interrupt','Für Praxisteam unterbrechen'):staff?menuButton('lock','Praxisbereich sperren'):''}
       </div>
-      ${exam||review||patient?`<h2 class="sections-title">Abschnitte</h2><nav class="step-list" aria-label="Abschnitte">${steps}</nav>`:''}
       <div class="drawer-actions">${brandImage()}<h2 class="app-identity"><img width="32" height="32" src="assets/icon-192.png?v=15" alt="">DCTMD</h2><p id="offlineStatus" role="status">${esc(window.DCTMDOfflineStatus||'Offline-Verfügbarkeit wird geprüft …')}</p>${patient?'':menuButton('install-app','App installieren')}</div>`;
     document.querySelector('#sectionLabel').textContent=role;
     document.querySelector('#progressText').textContent=locked||p===entry&&!v('screenPain')?'':`${index+1} / ${total}`;
@@ -973,7 +1008,7 @@
     }catch{toast('Lokaler Speicher ist nicht verfügbar.');return;}
     const setup=record===null,legacy=setup&&existingCase;
     codeRequest={record,legacy,action,file};
-    document.querySelector('#codeTitle').textContent=setup?'Praxiscode festlegen':action==='loadTimeline'||(action==='launch'&&/\.dctimeline$/i.test(file.name))?'Timeline laden':action==='tools'?'Werkzeuge':action==='languages'?'Sprachen':action==='export'?'Fall speichern':['import','launch'].includes(action)?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
+    document.querySelector('#codeTitle').textContent=setup?'Praxiscode festlegen':(action==='tools'&&file.mode==='loadTimeline')||(action==='launch'&&/\.dctimeline$/i.test(file.name))?'Timeline laden':action==='tools'?'Werkzeuge':action==='languages'?'Sprachen':action==='export'?'Fall speichern':['import','launch'].includes(action)?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
     document.querySelector('#codeHint').textContent=setup?'Wählen Sie vier Ziffern für den Praxisbereich. Der Code gilt auf diesem Gerät für alle Fälle.':'Bitte geben Sie Ihren vierstelligen Praxiscode ein.';
     document.querySelector('#previousCode').hidden=oldCode.disabled=!legacy;
     document.querySelector('#repeatCode').hidden=codeConfirm.disabled=!setup;
@@ -1013,14 +1048,23 @@
       return fail(codeInput,'Der Praxiscode konnte nicht gespeichert oder geprüft werden. Bitte den lokalen Speicher prüfen.');
     }finally{if(current())codeSubmit.disabled=false;}
     clearCodes();passcodeDialog.close();
+    if(action==='unlock-intake'){
+      unlocked=true;
+      if(!move('intake'))unlocked=false;
+      return;
+    }
+    if(action==='clinical'){
+      const {index,anchor}=request.file;
+      reportAnchor=anchor;
+      const previousAccess=unlocked;
+      unlocked=true;
+      state.values.examDate ||= today();
+      if(!move('clinic',index)){unlocked=previousAccess;reportAnchor='';}
+      return;
+    }
     if(action==='languages')return editLanguages();
     if(action==='export')return exportJson(code);
     if(action==='import')return importJson(request.file,code);
-    if(action==='loadTimeline'){
-      if(!practice()||!caseMenu.open)return;
-      caseMenu.close();
-      return tools.loadTimeline(request.file,code);
-    }
     if(action==='launch'){
       if(versionCheck.locked||['patient','returned'].includes(state.stage))return;
       if(/\.dctimeline$/i.test(request.file.name)){
@@ -1048,7 +1092,7 @@
   }
   const tools=createCaseTools({
     practice,openPasscode,parseCase,reportNotice,esc,brandImage,moduleNames,diagnosisLabels,dxTitles,
-    language:()=>systemLanguage
+    currentValues:()=>state.values,language:()=>systemLanguage
   });
   function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
   function fitReportPages(printDoc){
@@ -1121,12 +1165,6 @@
     app.querySelector('[data-action="clear-drawing"]').addEventListener('click',()=>{history.push(canvas.toDataURL());ctx.clearRect(0,0,canvas.width,canvas.height);state.drawing='';saveState()});
   }
   // Die Dateiaktion benötigt nach der asynchronen Codeprüfung einen echten Klick.
-  const timelineImport=document.querySelector('#timelineImport');
-  timelineImport.addEventListener('change',()=>{
-    const file=timelineImport.files?.[0];
-    timelineImport.value='';
-    if(file&&practice()&&caseMenu.open)openPasscode('loadTimeline',file);
-  });
   const importFile=document.querySelector('#importFile');
   // Keep the handle only. File contents are read after the practice code is verified.
   const launchFiles=[];
@@ -1299,9 +1337,10 @@
     }
     saveState();
     if(key==='modules')document.querySelector('#axisSummary').hidden=!has('axis');
-    if(key==='modules'&&state.started){
-      backBtn.textContent=backLabel();
-      document.querySelectorAll('[data-action="clinic"]').forEach(button=>button.firstChild.textContent=i18n.text(backLabel()));
+    if(key==='modules'){
+      if(state.started)backBtn.textContent=backLabel();
+      const nav=document.querySelector('#workflowContent .section-nav');
+      if(nav){nav.outerHTML=navigation(flow(),state.page,false,true,false,false,false);i18n.localize(document.querySelector('#workflowContent'),systemLanguage);}
     }
     if(key==='screenPain'){render();document.getElementById(f.id)?.focus({preventScroll:true});}
   });
@@ -1319,12 +1358,22 @@
     }
     if(reportNotice.open){
       if(tools.pending()&&action==='accept-report-notice'&&practice()){tools.accept();return;}
-      if(action==='accept-report-notice'&&practice()&&state.stage==='clinic')render({reportAccepted:true});
+      if(action==='accept-report-notice'&&practice()&&state.stage==='clinic'){
+        render({reportAccepted:true});scrollReport(reportAnchor);reportAnchor='';
+      }
       return;
     }
-    if(button.dataset.goto!==undefined){
-      const index=Number(button.dataset.goto);
-      if((state.stage==='patient'||practice()&&['review','clinic'].includes(state.stage))&&flow()[index]&&valid())move(state.stage,index);
+    if(action==='unlock-intake'){
+      dismissDrawer();openPasscode(action);return;
+    }
+    if(action==='results'||action==='exam-page'||action==='clinic'){
+      if(!valid()||action==='exam-page'&&!has('fua'))return;
+      const index=action==='results'?reportIndex():action==='exam-page'?Number(button.dataset.index):has('fua')&&state.stage==='review'?state.examPage||0:0;
+      enterClinical(index,button.dataset.anchor||'');return;
+    }
+    if(action==='patient-page'||button.dataset.goto!==undefined){
+      const index=Number(button.dataset.goto??button.dataset.index);
+      if((state.stage==='patient'||practice()&&state.stage==='review')&&flow()[index]&&valid())move(state.stage,index);
       return;
     }
     if(action==='close-passcode'){passcodeDialog.close();return;}
@@ -1352,12 +1401,11 @@
       handoverDialog.close();
       move('patient',noScreen()||has('screen')&&!v('screenPain')?0:patientPages().length);return;
     }
-    if(action==='results'&&['clinic','review'].includes(state.stage)&&valid()){move('clinic',clinic.length-1);return;}
     if(action==='lock'){
       unlocked=false;closeDrawer();render();return;
     }
-    if(['intake','clinic','review'].includes(action)){
-      if(valid()&&(action==='intake'||state.started))move(action);
+    if(['intake','review'].includes(action)){
+      if(valid()&&(action==='intake'||state.started))move(action,Number(button.dataset.index||0));
       return;
     }
     if(action==='tools'){dismissDrawer();tools.open();return;}

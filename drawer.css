@@ -60,3 +60,20 @@ html[data-update-required] body>:not(#updateNotice){display:none!important}
 html[data-update-required] body{margin:0;padding:0;background:white}
 html[data-update-required] #updateNotice{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:24px;box-sizing:border-box;font-size:20px;text-align:center;color:#233b5b;outline:0}
 
+
+.section-nav{border-block:1px solid #dce4ef;margin-bottom:12px}
+.nav-group+ .nav-group{border-top:1px solid #dce4ef}
+.nav-group summary{display:flex;align-items:center;gap:12px;padding:15px 12px;cursor:pointer;list-style:none;font-weight:600;font-size:17px;color:#203553}
+.nav-group summary::-webkit-details-marker{display:none}
+.nav-group summary span{flex:1}
+.nav-group summary svg{width:18px;height:18px;stroke:#647894;fill:none;stroke-width:1.75;stroke-linecap:round}
+.nav-group summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);margin:0 4px 4px 0}
+.nav-group[open] summary,.nav-group[data-active] summary{color:#1943b6}
+.nav-group[data-active]:not([open]) summary{background:#eaf1ff;border-radius:9px}
+.nav-group[open] summary::after{transform:rotate(225deg);margin-top:7px}
+.nav-group .step-list{padding-bottom:10px}
+.nav-group .menu-action{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;min-height:44px;width:100%;background:none;border:0;text-align:start;color:#1943b6;font-size:15px;cursor:pointer}
+.nav-group .menu-action:hover,.nav-group summary:hover{background:#edf3ff;border-radius:8px}
+.nav-group small{padding:0 12px 8px;color:#53657c}
+.nav-group .menu-action[data-action="resume-patient"]{border:1px solid #c5d5ef;border-radius:9px}
+

@@ -134,18 +134,34 @@
         <span><strong>Arztbrief</strong><small>Aus einer Falldatei einen bearbeitbaren Brief erstellen.</small></span>
         <input type="file" id="letterFile" data-mode="letter" accept=".dctmd,.json,application/vnd.dctmd+json,application/json">
       </label>
-      <label class="case-picker">
+      <button type="button" class="case-picker" data-tool="timeline-menu">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg>
-        <span><strong>Verlaufskontrolle</strong><small>Mindestens zwei Falldateien derselben Person auswählen.</small></span>
-        <input type="file" id="timelineFiles" data-mode="timeline" accept=".dctmd,.json,application/vnd.dctmd+json,application/json" multiple>
-      </label>
+        <span><strong>Verlaufskontrolle</strong><small>Timeline laden oder neu erstellen.</small></span>
+      </button>
+      <button type="button" class="case-picker" data-tool="handouts">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 10h4M7 8v4M15 9h4M15 13h4"/></svg>
+        <span><strong>Handreichungen</strong><small>Diagnose oder Therapie für den aktuellen Fall erklären.</small></span>
+      </button>
       <label class="case-picker">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11M16 9v11"/></svg>
         <span><strong translate="no">Scientific Summary</strong><small>Ergebnisse mehrerer Personen und Termine als CSV exportieren.</small></span>
         <input type="file" id="scienceFiles" data-mode="science" accept=".dctmd,.json,application/vnd.dctmd+json,application/json" multiple>
       </label>
-      <div id="toolsStatus" role="status" translate="no"></div>
     </div>
+    <div id="timelinePicker" hidden>
+      <button type="button" class="button" data-tool="back">Zurück</button>
+      <label class="case-picker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v3h18v-3M12 16V3m-6 6 6-6 6 6"/></svg>
+        <span><strong>Timeline laden</strong><small>.dctimeline</small></span>
+        <input id="timelineImport" data-mode="loadTimeline" type="file" accept=".dctimeline,application/vnd.dctimeline+json" aria-label="Timeline laden">
+      </label>
+      <label class="case-picker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg>
+        <span><strong>Neue Timeline erstellen</strong><small>Mindestens zwei Falldateien derselben Person auswählen.</small></span>
+        <input type="file" id="timelineFiles" data-mode="timeline" accept=".dctmd,.json,application/vnd.dctmd+json,application/json" multiple>
+      </label>
+    </div>
+    <div id="toolsStatus" role="status" translate="no"></div>
     <div id="toolsResult" translate="no" hidden></div>
   </dialog>
   <dialog id="eventDialog" class="dialog" aria-labelledby="eventTitle">
@@ -168,9 +184,6 @@
     <h2 id="caseMenuTitle">Fallmanagement</h2><p>Fallaktionen werden mit dem Praxiscode bestätigt.</p>
     <label class="menu-action case-picker" data-action="import-json">Fall laden <span aria-hidden="true">↑</span>
       <input id="importFile" type="file" accept=".dctmd,.json,application/vnd.dctmd+json,application/json" aria-label="Fall laden – Falldatei auswählen">
-    </label>
-    <label class="menu-action case-picker">Timeline laden <span aria-hidden="true">↑</span>
-      <input id="timelineImport" type="file" accept=".dctimeline,application/vnd.dctimeline+json" aria-label="Timeline laden">
     </label>
     <button class="menu-action" type="button" data-action="export-json">Fall speichern <span aria-hidden="true">↓</span></button>
     <button class="menu-action danger" type="button" data-action="reset">Neuen Fall beginnen</button>
@@ -206,6 +219,7 @@
   <script src="case-analysis.js"></script>
   <script src="case-reports.js"></script>
   <script src="timeline.js"></script>
+  <script src="handouts.js"></script>
   <script src="case-tools.js"></script>
   <script src="version-check.js"></script>
   <script src="app.js"></script>

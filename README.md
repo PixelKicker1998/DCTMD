@@ -51,6 +51,12 @@ Das Logo ist eine lokale Geräteeinstellung und wird nicht auf GitHub hochgelade
 
 Mit hinterlegtem Logo erscheint beim App-Start und nach dem Anlegen eines neuen Falls ein kurzer Logo-Splash, der automatisch ausblendet. Ohne Logo wird kein leerer Splash angezeigt. Die Einstellung „Bewegung reduzieren“ wird berücksichtigt.
 
+## Seitenmenü
+
+„Fragebogen“, „Untersuchung“ und „Auswertung“ lassen sich aufklappen. Der aktive Bereich ist blau markiert. Im Praxisbereich führt „Fragebogen“ zu den Stammdaten, zur Übergabe und zu den einzelnen Patientenantworten in der Leseansicht. Im Patiententeil führt er zu den freigegebenen Eingabeseiten.
+
+Bei einem Wechsel in „Untersuchung“ oder „Auswertung“ ist der Praxiscode erforderlich, auch über „Weiter“ und „Zurück“. Innerhalb eines freigeschalteten Bereichs genügt ein Klick auf den Unterpunkt. Für die Untersuchung muss FUA ausgewählt sein. In der Auswertung führt ein Klick zum Ergebnis, zu den verfügbaren Diagrammen oder zum Antwortprotokoll. Die Bestätigung des medizinischen Hinweises bleibt erforderlich.
+
 ## Aufnahme und Übergabe
 
 Der bei der Einrichtung gewählte Praxiscode öffnet die Aufnahme. Die App führt jeweils einen lokalen Fall. Bei einer anderen Person zuerst „Fallmanagement“ öffnen, den bisherigen Fall bei Bedarf als DCTMD-Datei sichern und „Neuen Fall beginnen“ wählen. Stammdatenänderungen in einem laufenden Fall behalten die Antworten und Befunde bei.
@@ -99,7 +105,7 @@ Bei Bedarf ergänzt der Untersucher die Seitenzuordnung früherer oder intermitt
 
 ## Werkzeuge
 
-Im freigeschalteten Praxisbereich öffnet das Seitenmenü unter „Werkzeuge“ vier lokale Werkzeuge. Nach der Dateiauswahl wird der Praxiscode einmal für die Auswahl abgefragt. Für verschlüsselte Dateien muss der Code beim Export derselbe gewesen sein. Der laufende Fall bleibt unverändert. „Andere Dateien“ und das Schließen des Fensters verwerfen die eingelesenen Daten und die Textänderungen.
+Im freigeschalteten Praxisbereich öffnet das Seitenmenü unter „Werkzeuge“ fünf lokale Werkzeuge. Nach der Dateiauswahl wird der Praxiscode einmal für die Auswahl abgefragt. Für verschlüsselte Dateien muss der Code beim Export derselbe gewesen sein. Der laufende Fall bleibt unverändert. „Andere Dateien“ und das Schließen des Fensters verwerfen die eingelesenen Daten und die Textänderungen.
 
 **Eintrag generieren** öffnet eine Falldatei. Der Text enthält je nach Modulauswahl Datum, Untersucher, ausgewählte Symptome, Funktionsmaße, vom Behandler gewählte Diagnosen und berechenbare Scores. Unbestätigte Diagnosevorschläge werden ausgelassen. Name und Geburtsdatum stehen zur Kontrolle über dem Textfeld. Sie werden nicht automatisch mitkopiert. Den Text vor der Übernahme in die Patientenakte prüfen und nach Bedarf bearbeiten. Wenn der Browser die Zwischenablage sperrt, wird der Text für manuelles Kopieren markiert.
 
@@ -111,13 +117,27 @@ Im freigeschalteten Praxisbereich öffnet das Seitenmenü unter „Werkzeuge“ 
 
 „Verlaufsbericht · PDF“ öffnet den Druckdialog für die ausgewählte Kurve, die Messgrößenübersicht und die Einzelwerte. Dort „Als PDF sichern“ bzw. „Als PDF speichern“ wählen. Der Bericht enthält personenbezogene Angaben.
 
+### Handreichungen
+
+1. Einen Fall unter „Fallmanagement“ laden oder den aktuell geöffneten Fall verwenden. Unter „Untersuchung“ → „Diagnosen Achse I“ die Befunde prüfen und auswählen. Ein automatisch erzeugter Vorschlag muss erst übernommen werden. Bei abgewählter FUA bleiben ältere Befunde außen vor.
+2. Unter „Werkzeuge“ → „Handreichungen“ den Praxiscode eingeben, den Hinweis bestätigen und die Person prüfen. Die deutschsprachigen Blätter gelten für Erwachsene ab 18 Jahren am Untersuchungsdatum, ersatzweise am Aufnahmedatum.
+3. „Diagnose erklären“ erstellt pro ausgewähltem Befund eine Seite in einfacher Sprache mit einer schematischen Zeichnung. Gleiche Befunde beider Seiten stehen auf einem Blatt. Die Bezeichnung „Verdacht auf“ bleibt erhalten.
+4. „Therapie“ zeigt 13 Themen. Die Vorauswahl bündelt die Themen der im Fall dokumentierten Diagnosen. Die Häkchen im Reiter „Diagnose erklären“ beeinflussen nur die Diagnoseblätter. Alle Therapiebausteine lassen sich einzeln an- und abwählen. Die Vorauswahl ist eine redaktionelle Hilfe für das Gespräch. Sie ist kein validierter Therapiealgorithmus. Individuelle Eignung, Risiken und Gegenanzeigen müssen vor der Ausgabe fachlich geprüft werden.
+5. Unter „Vorschau“ die Inhalte lesen. „Handreichung · PDF“ öffnet den Druckdialog. Dort als PDF sichern. Das Praxislogo wird übernommen, Personenname und Geburtsdatum entfallen. Die Auswahl wird beim Schließen verworfen. Es werden keine Falldaten an die verlinkten Quellen übermittelt.
+
+**Grundlagen und Grenzen der Vorauswahl**
+
+- Die [RCS-England/GIRFT-Leitlinie zu schmerzhaften Kieferfunktionsstörungen bei Erwachsenen, Version 1.1 von 2025](https://www.rcseng.ac.uk/-/media/FDS/Comprehensive-guideline-Management-of-painful-Temporomandibular-disorder-in-adults.pdf) bildet die Grundlage für die Erklärungen und konservativen Maßnahmen. Bei Muskelschmerz werden beispielsweise Entlastung, angeleitete Eigenübungen und Entspannung angeboten. Bei einer dokumentierten intermittierenden Klemme, einer Verlagerung ohne Reposition mit eingeschränkter Mundöffnung oder einer Subluxation entfallen Eigenübungen in der Vorauswahl.
+- Bei einer vermuteten Diskusverlagerung mit Reposition ohne weitere Befunde ist nur Beobachtung markiert. Zur Einordnung von Gelenkgeräuschen und zu Selbsthilfe, Übungen und Medikamenten siehe [NIDCR](https://www.nidcr.nih.gov/health-info/tmd). Aufbissschienen und Medikamente bleiben zur individuellen Entscheidung offen. Siehe auch die [S2k-Leitlinie zu Okklusionsschienen, AWMF 083-051](https://register.awmf.org/de/leitlinien/detail/083-051).
+- Hinweise zur Kiefersperre und zu dringlicher Hilfe orientieren sich an [NHS](https://www.nhs.uk/conditions/temporomandibular-disorder-tmd/) und [MSD Manual zur Kieferluxation](https://www.msdmanuals.com/de/heim/mund-und-zahnerkrankungen/akute-zahnbeschwerden/kieferluxation). Die Blätter enthalten keine Dosierungen oder Anweisungen zur Selbstreposition.
+
 ### Timeline mit Ereignissen
 
-1. Im Praxisbereich „Werkzeuge“ → „Verlaufskontrolle“ öffnen und mindestens zwei Falldateien derselben Person auswählen.
+1. Im Praxisbereich „Werkzeuge“ → „Verlaufskontrolle“ → „Neue Timeline erstellen“ öffnen und mindestens zwei Falldateien derselben Person auswählen.
 2. Unter „Ereignis hinzufügen“ Datum, Bezeichnung und optional eine Notiz eintragen. Das Datum ist zunächst auf den letzten Termin gesetzt. Auch Ereignisse zwischen den Terminen sind möglich. „Bearbeiten“ und „Entfernen“ stehen direkt am Eintrag.
 3. Die nummerierten Markierungen im großen Diagramm entsprechen der Liste darunter. Zwischen zwei Terminen richtet sich die Position nach dem Zeitanteil innerhalb dieses Intervalls. Nahe beieinanderliegende Markierungen teilen sich eine Nummernspanne. Ereignisse verändern die Messwerte und die Statistik nicht. Der PDF-Bericht enthält die Markierungen und die Ereignisliste einschließlich Notizen.
 4. „Timeline speichern“ wählen, den Praxiscode eingeben und „Timeline herunterladen“ anklicken. Die Datei heißt beispielsweise `AM.dctimeline`. Den Download vor dem Schließen prüfen.
-5. Später „Fallmanagement“ → „Timeline laden“ öffnen und die Datei auswählen. Die ursprünglichen Einzeldateien werden nicht mehr benötigt. „Fälle hinzufügen“ übernimmt einen oder mehrere weitere Befunde. Die App prüft die komplette Auswahl, sortiert die Termine und berechnet die Ergebnisse neu. Bei einem Fehler bleibt der bisherige Verlauf erhalten.
+5. Später „Werkzeuge“ → „Verlaufskontrolle“ → „Timeline laden“ öffnen und die Datei auswählen. Die ursprünglichen Einzeldateien werden nicht mehr benötigt. „Fälle hinzufügen“ übernimmt einen oder mehrere weitere Befunde. Die App prüft die komplette Auswahl, sortiert die Termine und berechnet die Ergebnisse neu. Bei einem Fehler bleibt der bisherige Verlauf erhalten.
 6. Erneut speichern und die aktuelle Datei für die nächste Kontrolle verwenden. Änderungen erfolgen im Arbeitsspeicher. Die App überschreibt die Quelldateien nicht automatisch. Der separat geöffnete Einzelfall bleibt unverändert.
 
 Eine `.dctimeline` enthält die vollständigen Fälle mit Antworten und Zeichnungen sowie die Ereignisse. Ihr gesamter Inhalt wird mit dem eingegebenen Praxiscode verschlüsselt, auch beim Einlesen alter Klartextfälle. Zum Öffnen wird derselbe Code benötigt. Der vierstellige Code hat nur 10.000 mögliche Werte. Dateien weiterhin in einem zugriffsgeschützten Bereich aufbewahren. Beim Teilen eines Verlaufs prüfen, ob der PDF-Bericht für den Zweck ausreicht.
