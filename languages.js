@@ -24,10 +24,10 @@ const i18n=(()=>{
       const sign=s.match(/^Vorzeichen für (.+) wechseln$/);
       if(sign)return lookup('Vorzeichen für {0} wechseln').replace('{0}',phrase(sign[1]));
       const subscale=s.match(/^Kauen (.+), Mobilität (.+), Kommunikation (.+)\. Mittelwerte in Klammern\.$/)||
-        s.match(/^Hilflosigkeit (.+), Selbstwirksamkeit (.+) \(Rohwerte\)\. PHQ-4 aus PHQ-9 und GAD-7\.$/);
+        s.match(/^Hilflosigkeit (.+), Selbstwirksamkeit (.+) \(Rohwerte\)\.$/);
       if(subscale){
         const template=subscale.length===4?'Kauen {0}, Mobilität {1}, Kommunikation {2}. Mittelwerte in Klammern.':
-          'Hilflosigkeit {0}, Selbstwirksamkeit {1} (Rohwerte). PHQ-4 aus PHQ-9 und GAD-7.';
+          'Hilflosigkeit {0}, Selbstwirksamkeit {1} (Rohwerte).';
         return lookup(template).replace(/\{(\d)\}/g,(_,n)=>subscale[1+Number(n)]);
       }
       const header=s.match(/^(Geboren am|Aufnahme am|Geboren|Untersuchung|Aufnahme|Angaben in|Grad)(:?\s+)(.+)$/);

@@ -63,6 +63,24 @@
       <button class="button primary full" id="codeSubmit" value="default" type="submit">Entsperren</button>
     </form>
   </dialog>
+  <dialog id="axisDialog" class="dialog" aria-labelledby="axisTitle">
+    <form class="dialog-card" id="axisForm">
+      <p class="eyebrow">Achse II</p>
+      <h2 id="axisTitle">Fragebögen auswählen</h2>
+      <p id="axisShared" hidden>Bei bejahter Schmerzfrage im Screening bleiben GCPS, PHQ-4 und Schmerzzeichnung Teil des Screenings.</p>
+      <div class="axis-tools">
+        <button type="button" data-action="axis-all">Alle auswählen</button>
+        <button type="button" data-action="axis-none">Alle abwählen</button>
+        <output id="axisCount" dir="ltr"></output>
+      </div>
+      <div id="axisOptions"></div>
+      <p id="axisEmpty" class="field-error" hidden>Bitte mindestens einen Fragebogen auswählen.</p>
+      <div class="axis-actions">
+        <button type="button" class="button" data-action="cancel-axis">Abbrechen</button>
+        <button type="submit" class="button primary" id="axisApply">Übernehmen</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="reportNotice" class="dialog" closedby="none" aria-labelledby="reportNoticeTitle" aria-describedby="reportNoticeText">
     <div class="dialog-card">
       <h2 id="reportNoticeTitle" tabindex="-1" autofocus>Hinweis zur Auswertung</h2>

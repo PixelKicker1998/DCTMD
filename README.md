@@ -55,7 +55,7 @@ Mit hinterlegtem Logo erscheint beim App-Start und nach dem Anlegen eines neuen 
 
 Der bei der Einrichtung gewählte Praxiscode öffnet die Aufnahme. Die App führt jeweils einen lokalen Fall. Bei einer anderen Person zuerst „Fallmanagement“ öffnen, den bisherigen Fall bei Bedarf als JSON sichern und „Neuen Fall beginnen“ wählen. Stammdatenänderungen in einem laufenden Fall behalten die Antworten und Befunde bei.
 
-1. Unter „Fragebögen auswählen“ markiert das Personal mindestens eines der drei Module Screening, FUA und Achse II. Alle sieben Kombinationen sind möglich. Eine spätere Änderung bewahrt die Eingaben im Fall und im JSON-Export. Die Auswertung zeigt nur die gewählten Module.
+1. Unter „Fragebögen auswählen“ markiert das Personal mindestens eines der drei Module Screening, FUA und Achse II. Alle sieben Kombinationen sind möglich. Eine spätere Änderung bewahrt die Eingaben im Fall und im JSON-Export. Die Auswertung zeigt nur die gewählten Module und Bögen.
 2. Das Personal erfasst Nachname, Vorname, Geburtsdatum und Aufnahmedatum. Geburtsort und Geschlecht sind optional. Das Aufnahmedatum ist mit dem lokalen Tagesdatum vorbelegt.
 3. „Patient anlegen“ speichert die Aufnahme und zeigt die Kontrollansicht. Namen und Geburtsdatum abgleichen. Erst nach „An Patient übergeben“ das Gerät weitergeben.
 4. Im Patiententeil sind ausschließlich die freigegebenen Fragen und die eigenen Antworten zugänglich. Ein Neuladen setzt einen laufenden Patientenbogen fort. Über das Seitenmenü kann das Team die Eingabe mit dem Code unterbrechen.
@@ -75,9 +75,9 @@ Die fünf zusätzlichen Sprachfassungen sind Arbeitsübersetzungen der deutschen
 
 - **Screening** beginnt mit der Schmerzfrage. Bei Ja folgen Würzburger CMD-Screening, allgemeine Fragen 1–21, bisherige Behandlung und PHQ-4. Bei Nein endet nur dieses Modul. Weitere gewählte Module bleiben zugänglich.
 - **FUA** umfasst die Patientenfragen SF 1–14 und anschließend die klinische Untersuchung einschließlich Diagnosen und Flussdiagrammen.
-- **Achse II** umfasst PHQ-9, GAD-7, PHQ-15, OBC, JFLS-20, PCS, PSS-10 und OHIP-G 14. Bei gewählter Achse II stammen die vier PHQ-4-Antworten aus den ersten beiden Fragen von PHQ-9 und GAD-7.
+- **Achse II** öffnet eine Auswahl mit PHQ-9, GAD-7, PHQ-15, OBC, JFLS-20, PCS, PSS-10, OHIP-G 14, GCPS v2 und Schmerzzeichnung. Bei neuen Fällen und älteren Dateien ohne gespeicherte Auswahl sind alle zehn Einträge aktiv. Für einen Einzelbogen „Alle abwählen“, den gewünschten Bogen markieren und „Übernehmen“ wählen. „Auswahl ändern“ öffnet die Auswahl für diesen Fall erneut.
 
-GCPS v2 und Schmerzzeichnung erscheinen einmal, wenn die Screeningfrage bejaht wurde oder Achse II gewählt ist.
+Bei bejahter Schmerzfrage gehören GCPS v2, Schmerzzeichnung und PHQ-4 zum Screening, unabhängig von der Auswahl für Achse II. Gemeinsam genutzte Fragen erscheinen nur einmal. Die ersten beiden Fragen von PHQ-9 und GAD-7 fließen jeweils in PHQ-4 ein, sofern der entsprechende Bogen ausgewählt ist. Das Screening fragt nur die übrigen PHQ-4-Fragen ab. Ohne aktives Screening wird PHQ-4 nur bei Auswahl beider Bögen berechnet.
 
 Symptomfragebogen und Schmerzzeichnung stammen vom International RDC/TMD Consortium Network, die GCPS von M. Von Korff, die deutsche DC/TMD-Übersetzung von A. Asendorf, L. Eberhard und O. Schierz (12/2018). GAD-7 nach Spitzer, Kroenke und Williams, deutsche Übersetzung nach Löwe et al., Pfizer. PSS nach Cohen et al., OHIP-G 14 nach IDZ (2005). Die Fragestellungen sind für die Bildschirmdarstellung teils sprachlich gekürzt.
 
@@ -99,9 +99,9 @@ Bei Bedarf ergänzt der Untersucher die Seitenzuordnung früherer oder intermitt
 
 ## Berichte und Fallexport
 
-- **CMD-Kurzbericht · PDF** enthält die Zusammenfassung und die zweite Übersichtsseite ohne Antwortprotokoll. Bei FUA erscheinen die markierten Flussdiagramme mit automatischen Vorschlägen für rechts und links auf Seite 2. Die Behandlerauswahl steht auf Seite 1. Bei fehlender Auswahl sind Vorschläge gekennzeichnet. Ohne FUA zeigt Seite 2 Radarprofil und Schmerzzeichnung. Bei reinem Screening mit verneinter Einstiegsfrage genügt die erste Seite.
+- **CMD-Kurzbericht · PDF** enthält die Zusammenfassung und die zweite Übersichtsseite ohne Antwortprotokoll. Bei FUA erscheinen die markierten Flussdiagramme mit automatischen Vorschlägen für rechts und links auf Seite 2. Die Behandlerauswahl steht auf Seite 1. Bei fehlender Auswahl sind Vorschläge gekennzeichnet. Das Radarprofil erscheint bei gemeinsam ausgewählten GCPS und PHQ-4. Ohne FUA und ohne Radarprofil genügt eine Seite, gegebenenfalls mit Schmerzzeichnung.
 - **Ausführlicher Bericht · PDF** ergänzt die Übersichtsseiten um Stammdaten und alle Antworten und Befunde der ausgewählten Module. Verdeckte Folgeantworten sind gekennzeichnet.
-- **Fall speichern · JSON** exportiert den vollständigen Fall einschließlich der Schmerzzeichnung und früherer Angaben zu abgewählten Modulen. Der Praxiscode, sein Prüfwert und das Praxislogo gehören zu den Geräteeinstellungen und sind in der Datei nicht enthalten.
+- **Fall speichern · JSON** exportiert den vollständigen Fall einschließlich der Schmerzzeichnung und früherer Angaben zu abgewählten Modulen und Bögen. Die Auswahl der Achse-II-Bögen wird mitgespeichert. Der Praxiscode, sein Prüfwert und das Praxislogo gehören zu den Geräteeinstellungen und sind in der Datei nicht enthalten.
 
 Die JSON-Datei trägt die Initialen von Vorname und Nachname, etwa `FM.json`. Ohne verwertbare Buchstaben lautet der Ersatzname `Fall.json`. Bei gleichen Initialen vor dem Speichern auf mögliche Dateikonflikte achten.
 

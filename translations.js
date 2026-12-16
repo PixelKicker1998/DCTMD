@@ -1,6 +1,16 @@
 // Deutsche Originaltexte → English, Español, Français, Українська, العربية.
 // Arbeitsübersetzungen. Keine validierten Instrumentenfassungen.
 const translations = {
+  "Alle auswählen": ["Select all", "Seleccionar todo", "Tout sélectionner", "Вибрати всі", "تحديد الكل"],
+  "Alle abwählen": ["Deselect all", "Deseleccionar todo", "Tout désélectionner", "Скасувати вибір усіх", "إلغاء تحديد الكل"],
+  "Auswahl ändern": ["Change selection", "Cambiar selección", "Modifier la sélection", "Змінити вибір", "تغيير الاختيار"],
+  "Bei bejahter Schmerzfrage im Screening bleiben GCPS, PHQ-4 und Schmerzzeichnung Teil des Screenings.": [
+    "If the patient reports pain in the screening, the GCPS, PHQ-4 and pain drawing remain part of the screening.",
+    "Si el paciente indica dolor en el cribado, el GCPS, el PHQ-4 y el dibujo del dolor siguen formando parte del cribado.",
+    "Si le patient signale une douleur lors du dépistage, le GCPS, le PHQ-4 et le dessin de la douleur restent inclus dans le dépistage.",
+    "Якщо пацієнт повідомляє про біль під час скринінгу, GCPS, PHQ-4 і малюнок болю залишаються частиною скринінгу.",
+    "إذا أبلغ المريض عن ألم أثناء الفحص، تظل استبيانات GCPS وPHQ-4 ورسم مواضع الألم جزءًا من الفحص."
+  ],
   "Hinweis zur Auswertung": ["Notice on interpreting results", "Aviso sobre la interpretación de los resultados", "Avis sur l’interprétation des résultats", "Застереження щодо оцінки результатів", "تنبيه بشأن تفسير النتائج"],
   "Sämtliche angezeigten Werte, Bewertungen und Diagnosevorschläge haben ausschließlich empfehlenden Charakter. Sie ersetzen keine eigenständige fachliche Beurteilung.": [
     "All displayed values, assessments and suggested diagnoses are advisory only. They do not replace independent clinical judgement.",
@@ -588,7 +598,7 @@ const translations = {
   "Schmerzregionen": ["Pain regions", "Zonas dolorosas", "Zones douloureuses", "Больові зони", "مناطق الألم"],
   "Ausbreitung": ["Distribution", "Distribución", "Répartition", "Поширення", "الانتشار"],
   "Nicht angegeben": ["Not specified", "Sin especificar", "Non renseigné", "Не вказано", "غير مذكور"],
-  "Mittelwert in Klammern. OBC": ["Mean in brackets. OBC", "Media entre paréntesis. OBC", "Moyenne entre parenthèses. OBC", "Середнє в дужках. OBC", "المتوسط بين قوسين. OBC"],
+  "Mittelwert in Klammern.": ["Mean in brackets.", "Media entre paréntesis.", "Moyenne entre parenthèses.", "Середнє в дужках.", "المتوسط بين قوسين."],
   "Praxisinterne Teilsummen ohne Grenzwerte.": ["Practice subtotals without cutoffs.", "Subtotales internos sin umbrales.", "Sous-totaux internes sans seuils.", "Внутрішні підсумки без порогів.", "مجاميع فرعية داخلية دون حدود فاصلة."],
   "Radarprofil und Entscheidungswege": ["Radar chart and decision paths", "Gráfico radar y rutas de decisión", "Profil radar et parcours décisionnels", "Радарна діаграма і шляхи рішень", "المخطط الراداري ومسارات القرار"],
   "Funktionsschmerz": ["Functional pain", "Dolor funcional", "Douleur fonctionnelle", "Функціональний біль", "ألم وظيفي"],
@@ -828,7 +838,8 @@ const translations = {
   "Begleitbeschwerden und Gewohnheiten": ["Associated symptoms and habits", "Síntomas asociados y hábitos", "Symptômes associés et habitudes", "Супутні симптоми й звички", "أعراض مرافقة وعادات"],
   "Einstiegsfrage zu Schmerzen": ["Opening pain question", "Pregunta inicial de dolor", "Question initiale sur la douleur", "Вступне запитання про біль", "سؤال الألم الأول"],
   "Kauen {0}, Mobilität {1}, Kommunikation {2}. Mittelwerte in Klammern.": ["Chewing {0}, mobility {1}, communication {2}. Means in brackets.", "Masticación {0}, movilidad {1}, comunicación {2}. Medias entre paréntesis.", "Mastication {0}, mobilité {1}, communication {2}. Moyennes entre parenthèses.", "Жування {0}, рухливість {1}, спілкування {2}. Середні в дужках.", "المضغ {0}، الحركة {1}، التواصل {2}. المتوسطات بين قوسين."],
-  "Hilflosigkeit {0}, Selbstwirksamkeit {1} (Rohwerte). PHQ-4 aus PHQ-9 und GAD-7.": ["Helplessness {0}, self-efficacy {1} (raw). PHQ-4 from PHQ-9 and GAD-7.", "Indefensión {0}, autoeficacia {1} (brutos). PHQ-4 de PHQ-9 y GAD-7.", "Impuissance {0}, efficacité personnelle {1} (brut). PHQ-4 issu de PHQ-9 et GAD-7.", "Безпорадність {0}, самоефективність {1} (сирі бали). PHQ-4 з PHQ-9 та GAD-7.", "العجز {0}، الكفاءة الذاتية {1} (خام). PHQ-4 من PHQ-9 وGAD-7."],
+  "Hilflosigkeit {0}, Selbstwirksamkeit {1} (Rohwerte).": ["Helplessness {0}, self-efficacy {1} (raw).", "Indefensión {0}, autoeficacia {1} (brutos).", "Impuissance {0}, efficacité personnelle {1} (brut).", "Безпорадність {0}, самоефективність {1} (сирі бали).", "العجز {0}، الكفاءة الذاتية {1} (خام)."],
+  "PHQ-4 aus PHQ-9 und GAD-7.": ["PHQ-4 from PHQ-9 and GAD-7.", "PHQ-4 de PHQ-9 y GAD-7.", "PHQ-4 issu de PHQ-9 et GAD-7.", "PHQ-4 з PHQ-9 та GAD-7.", "PHQ-4 من PHQ-9 وGAD-7."],
   "Mund und Zähne": ["Mouth and teeth", "Boca y dientes", "Bouche et dents", "Рот і зуби", "الفم والأسنان"],
   "Rechte Gesichtshälfte": ["Right side", "Lado derecho", "Côté droit", "Правий бік", "الجانب الأيمن"],
   "Linke Gesichtshälfte": ["Left side", "Lado izquierdo", "Côté gauche", "Лівий бік", "الجانب الأيسر"],

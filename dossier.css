@@ -270,3 +270,39 @@ html{overscroll-behavior:none}body{overscroll-behavior-y:none;-webkit-tap-highli
 [dir=rtl] .nav-button.primary:after{content:'←';padding-left:0;padding-right:16px}
 [dir=rtl] .step-list,[dir=rtl] .menu-action{direction:rtl}
 :lang(ar) .dialog-card{letter-spacing:normal}
+
+/* Auswahl der Achse-II-Fragebögen in der Aufnahme */
+#axisSummary[hidden],#axisShared[hidden],#axisEmpty[hidden]{display:none}
+#axisSummary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:12px 16px;margin-top:12px;background:#f1f5fe;border-radius:10px;font-size:14px;line-height:1.55}
+#axisSummary span{flex:1 1 270px}
+#axisDialog{width:min(660px,calc(100% - 28px));max-height:90vh;max-height:90dvh;border-radius:14px;background:white;overflow:auto;overscroll-behavior:contain}
+#axisForm{padding:24px 24px 0;box-shadow:none}
+#axisForm .eyebrow{display:block;color:#2859bd}
+#axisTitle{margin:4px 0;padding:0}
+.axis-tools,.axis-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px}
+.axis-tools{margin-bottom:8px}
+.axis-tools button,#axisSummary button{border:0;background:transparent;color:#2253b2;font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:4px 0;cursor:pointer}
+.axis-tools button:hover,#axisSummary button:hover{text-decoration:underline}
+#axisCount{margin-inline-start:auto;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+#axisOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#axisOptions label{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;margin:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#axisOptions label:has(:checked){border-color:#abc3f0;background:#f3f7ff;color:#173f8e}
+#axisOptions label:focus-within{outline:2px solid #2859bd;outline-offset:1px}
+#axisOptions input{appearance:auto;width:19px;height:19px;min-height:0;flex:none;accent-color:#2859bd;margin:0;padding:0;cursor:pointer}
+#axisOptions small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:2px}
+#axisEmpty,#axisShared{margin:12px 0 0;font-size:14px;line-height:1.45}
+#axisShared{color:var(--muted);margin:8px 0}
+.axis-actions{position:sticky;bottom:0;justify-content:flex-end;gap:8px;padding:14px 0;background:white;border-top:1px solid var(--line);margin-top:16px}
+#axisApply:disabled{opacity:.5;cursor:default}
+@media(max-width:520px){
+  #axisForm{padding:16px 14px 0}
+  #axisTitle{font-size:23px}
+  #axisOptions{grid-template-columns:1fr}
+  #axisOptions label{padding:8px 10px}
+  .axis-actions .button{flex:1 1 auto;padding-inline:10px;font-size:14px}
+  .axis-tools{column-gap:12px}
+}
+.abstract-sheet .dossier-scores>div:only-child{grid-column:1/-1}
+@media print,screen and (min-width:701px){
+  .abstract-sheet .dossier-scores:has(>div:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+}

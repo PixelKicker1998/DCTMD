@@ -56,8 +56,18 @@
   const moduleNames={screen:'Screening',fua:'FUA',axis:'Achse II'};
   const has=key=>state.values.modules.includes(key);
   const moduleLabel=()=>state.values.modules.map(key=>moduleNames[key]).join(' · ');
-  const screeningActive=()=>has('screen')&&v('screenPain')==='1';
-  const withProfile=()=>has('axis')||screeningActive();
+  const selection=()=>questionnaireSelection(state.values);
+  const screeningActive=()=>selection().screening;
+  const axisOptions=[
+    ...instruments.map(({key,name,title})=>({key,name,title})),
+    {key:'gcps',name:'GCPS v2',title:'Schmerz und Alltag'},
+    {key:'drawing',name:'Schmerzzeichnung',title:'Wo fühlen Sie Schmerzen?'}
+  ];
+  const axisKeys=axisOptions.map(form=>form.key);
+  function axisSummary(){
+    const {axis}=selection();
+    return axisOptions.filter(form=>axis(form.key)).map(form=>form.name).join(' · ');
+  }
   const backLabel=()=>has('fua')?'Zur Untersuchung':'Zur Auswertung';
   const card=(body,title='')=>`<div class="card">${title?`<h2>${title}</h2>`:''}${body}</div>`;
   const grid=(...children)=>`<div class="grid-2">${children.join('')}</div>`;
@@ -74,17 +84,21 @@
   }
   function intake(){
     const notice=state.started?card('<p>Änderungen behalten die bisherigen Antworten und Befunde. Für eine andere Person bitte im Fallmanagement einen neuen Fall beginnen.</p>','Laufender Fall'):'';
-    const selection=card(`<div class="module-picker" role="group" aria-label="Fragebögen">
+    const picker=card(`<div class="module-picker" role="group" aria-label="Fragebögen">
       ${checks('modules',Object.entries(moduleNames))}</div>
+      <div id="axisSummary" ${has('axis')?'':'hidden'}>
+        <span>${axisSummary()}</span>
+        <button type="button" data-action="edit-axis" aria-haspopup="dialog">Auswahl ändern</button>
+      </div>
       <p class="subtle">Mehrfachauswahl möglich. Gemeinsame Fragen erscheinen nur einmal.</p>`,'Fragebögen auswählen');
-    return notice+selection+card(grid(textField('surname','Nachname','text','required maxlength="100"'),textField('firstname','Vorname','text','required maxlength="100"'),
+    return notice+picker+card(grid(textField('surname','Nachname','text','required maxlength="100"'),textField('firstname','Vorname','text','required maxlength="100"'),
       textField('birthdate','Geburtsdatum','date',`required max="${today()}"`),textField('date','Datum der Aufnahme','date','required'),
       textField('birthplace','Geburtsort (optional)'),question('Geschlecht (optional)',choices('sex',[['m','Männlich'],['w','Weiblich'],['d','Divers']]))),'Stammdaten');
   }
   const person=()=>esc([v('firstname'),v('surname')].join(' '));
   const dateDE=key=>esc(v(key).split('-').reverse().join('.'));
   function handover(){
-    return card(`<h2 translate="no">${person()}</h2><p>Geboren am ${dateDE('birthdate')} · Aufnahme am ${dateDE('date')}</p><p>${moduleLabel()}</p><p><span>Patientensprache</span> · <bdi translate="no">${i18n.names[state.patientLanguage]}</bdi></p>`)+
+    return card(`<h2 translate="no">${person()}</h2><p>Geboren am ${dateDE('birthdate')} · Aufnahme am ${dateDE('date')}</p><p>${moduleLabel()}</p>${has('axis')?`<p class="subtle">${axisSummary()}</p>`:''}<p><span>Patientensprache</span> · <bdi translate="no">${i18n.names[state.patientLanguage]}</bdi></p>`)+
       card(`<p>Mit „An Patient übergeben“ wird der Praxisbereich gesperrt. Geben Sie das Gerät erst danach weiter.</p>`,'Gerät übergeben');
   }
   const activityLabels=[
@@ -163,9 +177,10 @@
       when('therapies',textField('therapyOther','Sonstige Therapien'),'other')+
       select('dentistCount','12. Bei wie vielen Zahnärzten waren Sie zuvor wegen dieser Beschwerden?',['Noch bei keinem','Bei einem','Bei zwei','Bei drei','Bei mehr als drei']));
   }
-  function instrumentForm(form){
+  function instrumentForm(form,keys=null){
     const rows=form.items.map((label,i)=>{
       const n=i+1,key=form.key+n,heading=form.headings?.[n];
+      if(keys&&!keys.includes(key))return '';
       const answers=form.night&&n<3?form.night:form.answers;
       const choicesHtml=answers?choices(key,answers.map((answer,j)=>[String(form.reverse?4-j:j+(form.start||0)),answer]),'frequency'):
         scale(key,'Keine Einschränkung','Starke Einschränkung');
@@ -177,7 +192,7 @@
   const entry=page('Ihre Beschwerden','Bitte beantworten Sie die folgende Frage. Ihre Angaben bleiben auf diesem Gerät.',()=>card(yn('screenPain','Hatten Sie im vergangenen Monat Schmerzen im Gesicht, im Kiefer, vor dem oder im Ohr?')),'CMD-Screening');
   const shortPages=[page('Schmerzen im Kiefer','Bitte denken Sie an die letzten 30 Tage.',screener,'CMD-Screening'),
     page('Bisherige Behandlung','Mehrere Antworten sind möglich.',renderHistory,'CMD-Screening'),
-    page('Wohlbefinden',twoWeeks,()=>instrumentForm(brief),'PHQ-4')];
+    page('Wohlbefinden',twoWeeks,()=>instrumentForm(brief,selection().phqKeys),'PHQ-4')];
   const generalPages=[
     page('Allgemeine Angaben','Bitte wählen Sie jeweils die passende Antwort.',general),
     page('Kiefer und Zähne','Es geht um Ihre eigenen Beobachtungen und die anderer Personen.',generalMore),
@@ -185,21 +200,21 @@
   const symptomPages=[
     page('Schmerz und Kopfschmerz','Bitte berücksichtigen Sie beide Seiten.',symptoms,'DC/TMD · SF 1–7'),
     page('Geräusche und Blockaden','Bitte unterscheiden Sie Schwierigkeiten beim Öffnen und beim Schließen.',locking,'DC/TMD · SF 8–14')];
-  const axisPages=instruments.map(form=>page(form.title,form.intro,()=>instrumentForm(form),form.name));
+  const axisPages=instruments.map(form=>({...page(form.title,form.intro,()=>instrumentForm(form),form.name),instrument:form.key}));
   const commonPages=[
     page('Schmerz und Alltag','Bitte bewerten Sie Ihre Gesichtsschmerzen und deren Auswirkungen.',renderGcps,'GCPS v2'),
     page('Wo fühlen Sie Schmerzen?','Markieren Sie alle Stellen, an denen Sie in den letzten 30 Tagen Schmerzen hatten. Sie können mit dem Finger, einem Stift oder der Maus zeichnen.',renderDrawing,'Schmerzzeichnung')];
   function patientPages(){
-    const active=screeningActive(),axis=has('axis');
+    const {screening:active,axis,gcps,drawing,phqKeys}=selection();
     return [
       ...(has('screen')?[entry]:[]),
       ...(active?[shortPages[0],...generalPages]:[]),
       ...(has('fua')?symptomPages:[]),
-      ...(axis?axisPages:[]),
-      ...(withProfile()?[commonPages[0]]:[]),
+      ...axisPages.filter(p=>axis(p.instrument)),
+      ...(gcps?[commonPages[0]]:[]),
       ...(active?[shortPages[1]]:[]),
-      ...(active&&!axis?[shortPages[2]]:[]),
-      ...(withProfile()?[commonPages[1]]:[])
+      ...(active&&phqKeys.some(key=>key.startsWith('phq'))?[shortPages[2]]:[]),
+      ...(drawing?[commonPages[1]]:[])
     ];
   }
   function renderGcps() {
@@ -338,22 +353,29 @@
     const raw=decimal.toLocaleString('de-DE',{minimumFractionDigits:recurring?4:0,maximumFractionDigits:6});
     return `${Math.round(value)} (${raw}${recurring?'…':''})`;
   }
-  function reportOverview(s,paths,status){
+  function subscaleNotes(s){
+    const {axis}=selection();
+    const notes=[
+      axis('jfls')&&`JFLS-20 · Kauen ${displayMean(s.domains[0])}, Mobilität ${displayMean(s.domains[1])}, Kommunikation ${displayMean(s.domains[2])}. Mittelwerte in Klammern.`,
+      axis('pss')&&`PSS-10 · Hilflosigkeit ${s.h??'–'}, Selbstwirksamkeit ${s.s??'–'} (Rohwerte).`,
+      axis('mood')&&axis('gad')&&'PHQ-4 aus PHQ-9 und GAD-7.',
+      axis('obc')&&'OBC · Die Teilsummen umfassen auch die Schlafposition und weitere Gewohnheiten im Wachzustand. Sie sind keine Bruxismusdiagnosen.'
+    ];
+    return notes.filter(Boolean).map(note=>`<p class="dossier-note">${note}</p>`).join('');
+  }
+  function reportOverview(s,paths,status,withRadar,drawing){
     const fua=has('fua');
-    if(!fua&&!withProfile())return '';
+    if(!fua&&!withRadar)return '';
     const radar=s.grade!==null&&s.phq!==null?[s.cpi/100,s.disability/100,s.phq/12,Math.max(num('gcpsDaily'),num('gcpsSocial'),num('gcpsWork'))/10,Math.min(1,num('gcpsDays6m')/180)]:[null,null,null,null,null];
-    const subscales=has('axis')?`<p class="dossier-note">JFLS-20 · Kauen ${displayMean(s.domains[0])}, Mobilität ${displayMean(s.domains[1])}, Kommunikation ${displayMean(s.domains[2])}. Mittelwerte in Klammern.</p>
-      <p class="dossier-note">PSS-10 · Hilflosigkeit ${s.h??'–'}, Selbstwirksamkeit ${s.s??'–'} (Rohwerte). PHQ-4 aus PHQ-9 und GAD-7.</p>
-      <p class="dossier-note">OBC · Die Teilsummen umfassen auch die Schlafposition und weitere Gewohnheiten im Wachzustand. Sie sind keine Bruxismusdiagnosen.</p>`:'';
-    const profile=withProfile()?`<div class="dossier-profile">${radarSvg(radar)}<div>
+    const profile=withRadar?`<div class="dossier-profile">${radarSvg(radar)}<div>
       <h3>Radarprofil</h3><p class="dossier-note">${radar.includes(null)?'Für das Profil fehlen Angaben zu GCPS oder PHQ-4.':'Achsen auf 0–100 % normiert.'}</p>
       ${has('screen')?reportRow('Einstiegsfrage · Schmerz',displayYes('screenPain')):''}
       ${fua?reportRow('Geräusche / Klemme / Sperre',['sq8','sq9','sq13'].map(symptomValue).join(' / ')):''}
-      ${subscales}</div></div>`:'';
-    const title=fua?(withProfile()?'Radarprofil und Entscheidungswege':'Entscheidungswege'):'Radarprofil und Schmerzzeichnung';
+      ${subscaleNotes(s)}</div></div>`:'';
+    const title=fua?(withRadar?'Radarprofil und Entscheidungswege':'Entscheidungswege'):drawing?'Radarprofil und Schmerzzeichnung':'Radarprofil';
     return `<div class="overview-print-frame"><section class="dossier-sheet overview-sheet">
       ${reportHeader(title,status)}
-      ${profile}${fua?printFlows(paths):`<div class="profile-drawing"><h3>Schmerzzeichnung</h3>${drawingPreview()}</div>`}</section></div>`;
+      ${profile}${fua?printFlows(paths):drawing}</section></div>`;
   }
   function suggestion(paths,key){
     const labels=paths.groups[key];
@@ -392,7 +414,7 @@
       '<details><summary>Symptome im Überblick</summary>'+summary+'</details>'+extraCriteria()+
       `<p id="unassigned" class="subtle">${paths.unassigned?'Seite offen · '+diagnosisLabels[paths.unassigned]:''}</p>`+diagrams(paths),'Entscheidungswege')+
       dxGroups.map((key,i)=>card(`<div data-suggest="${key}" aria-live="polite">${suggestion(paths,key)}</div>`+checks(key,i?joint:pain),dxTitles[i])).join('')+
-      (withProfile()?card(drawingPreview()+grid(count('painRegions','Anzahl der Schmerzregionen'),textField('painSpread','Schmerzausbreitung')),'Schmerzzeichnung'):'');
+      (selection().drawing?card(drawingPreview()+grid(count('painRegions','Anzahl der Schmerzregionen'),textField('painSpread','Schmerzausbreitung')),'Schmerzzeichnung'):'');
   }
 
   const findingHint='N für Nein, J für Ja. Erneutes Antippen lässt den Befund offen.';
@@ -428,10 +450,18 @@
   function reportStatus(){
     const counts=new Map(state.values.modules.map(key=>[key,{filled:0,total:0}]));
     const forms=new Set();
+    const {axis,drawing}=selection();
+    if(drawing&&state.drawing){
+      forms.add('Schmerzzeichnung');
+      if(axis('drawing')){
+        const count=counts.get('axis');
+        count.filled++;count.total++;
+      }
+    }
     function collect(page,groups){
       if(page===intakePage)return;
       const shared=commonPages.includes(page);
-      const keys=shared?[...(screeningActive()?['screen']:[]),...(has('axis')?['axis']:[])]:
+      const keys=shared?[...(screeningActive()?['screen']:[]),...(axis('gcps')?['axis']:[])]:
         axisPages.includes(page)?['axis']:symptomPages.includes(page)||clinic.includes(page)?['fua']:['screen'];
       let filled=0,total=0;
       for(const [key,fields] of groups){
@@ -483,7 +513,7 @@
     return `<div class="dossier-drawing"><div><img src="assets/schmerzzeichnung.jpg" alt="Schmerzlokalisation">${mapLabels()}${state.drawing?`<img class="drawing-overlay" src="${esc(state.drawing)}" alt="Markierungen">`:''}</div></div>${!state.drawing?'<p class="dossier-note">Keine Markierungen gespeichert.</p>':''}`;
   }
   function attention(){
-    return has('axis')&&num('mood9')>0?'<p class="attention" role="alert">PHQ-9 · Frage 9 positiv beantwortet. Bitte sofort persönlich besprechen und Sicherheit abklären.</p>':'';
+    return selection().axis('mood')&&num('mood9')>0?'<p class="attention" role="alert">PHQ-9 · Frage 9 positiv beantwortet. Bitte sofort persönlich besprechen und Sicherheit abklären.</p>':'';
   }
   function profileRow({name,value,max,description,showMean}){
     const missing=value===null;
@@ -520,29 +550,36 @@
       return `<div><h4>${dxTitles[i]}</h4><p>${showProposal?'<b>Vorschlag · </b>'+dxNames(proposed):dxNames(selected)||'Offen'}</p></div>`;
     }).join(''):'';
     const measures=[['openPainFree','Schmerzfreie Öffnung'],['openActive','Max. aktive Öffnung'],['openPassive','Max. passive Öffnung'],['lateralR','Rechts lateral'],['lateralL','Links lateral'],['protrusion','Protrusion'],['overjet','Overjet'],['overbite','Overbite']];
-    const profile=[{name:'GCPS · Beeinträchtigung',value:s.disability,max:100,description:''},...s.profile].map(profileRow).join('');
+    const {axis,gcps,phq,drawing:includeDrawing}=selection();
+    const withRadar=gcps&&phq;
+    const rows=[...s.profile];
+    if(gcps)rows.unshift({name:'GCPS · Beeinträchtigung',value:s.disability,max:100,description:''});
+    const profile=rows.map(profileRow).join('');
     const phqText=s.phq===null?'Angaben unvollständig':s.phq>=9?'Rote Fahne':s.phq>=6?'Gelbe Fahne':'Normalbereich';
-    const keyScores=keyScore('Schmerzintensität · CPI',s.cpi,100,(esc(v('gcpsDays6m'))||'–')+' Schmerztage in 6 Monaten')+
-      keyScore('GCPS v2 · '+(s.grade===null?'Grad offen':'Grad '+s.grade),s.points,6,'Beeinträchtigungspunkte · '+(esc(v('gcpsDisabilityDays'))||'–')+' Ausfalltage')+
-      keyScore('PHQ-4 · Belastung',s.phq,12,phqText);
+    const keyScores=(gcps?keyScore('Schmerzintensität · CPI',s.cpi,100,(esc(v('gcpsDays6m'))||'–')+' Schmerztage in 6 Monaten')+
+      keyScore('GCPS v2 · '+(s.grade===null?'Grad offen':'Grad '+s.grade),s.points,6,'Beeinträchtigungspunkte · '+(esc(v('gcpsDisabilityDays'))||'–')+' Ausfalltage'):'')+
+      (phq?keyScore('PHQ-4 · Belastung',s.phq,12,phqText):'');
     const findings=fua?`<h3>Diagnosen Achse I</h3><div class="diagnosis-summary">${dx}</div>
       ${paths.unassigned?`<p class="dossier-note">Vorschlag ohne Seitenzuordnung · ${dxNames([paths.unassigned])}</p>`:''}`:'';
-    const scores=withProfile()?`<div class="dossier-scores">${keyScores}</div>
-      <h3>${has('axis')?(screeningActive()?'Screening und Achse II':'Profil Achse II'):'Screeningergebnisse'}</h3><div class="profile-bars">${profile}</div>`:'';
-    const location=fua&&withProfile()?reportRow('Schmerzregionen',v('painRegions')||'–')+reportRow('Ausbreitung',v('painSpread')||'–'):'';
+    const scores=(keyScores?`<div class="dossier-scores">${keyScores}</div>`:'')+
+      (profile?`<h3>${has('axis')?(screeningActive()?'Screening und Achse II':'Profil Achse II'):'Screeningergebnisse'}</h3><div class="profile-bars">${profile}</div>`:'');
+    const location=fua&&includeDrawing?reportRow('Schmerzregionen',v('painRegions')||'–')+reportRow('Ausbreitung',v('painSpread')||'–'):'';
     const measuresBlock=fua?`<div><h3>Funktionsmaße</h3>${measures.map(([key,label])=>reportRow(label,v(key)===''?'–':displayValue(key,' mm'))).join('')}${location}</div>`:'';
-    const drawing=fua&&withProfile()?`<div class="summary-drawing"><h3>Schmerzzeichnung</h3>${drawingPreview()}</div>`:'';
+    const drawing=includeDrawing?`<div class="${fua?'summary-drawing':'profile-drawing'}"><h3>Schmerzzeichnung</h3>${drawingPreview()}</div>`:'';
     const footer=[fua?'Untersucher/in · '+(v('examiner')?`<span translate="no">${esc(v('examiner'))}</span>`:'Nicht angegeben')+' · Vorschläge sind unbestätigt.':'',
-      withProfile()?'Balken relativ zum Skalenmaximum.':'',
-      has('axis')?'JFLS-20 · Mittelwert in Klammern. OBC · Praxisinterne Teilsummen ohne Grenzwerte.':''].filter(Boolean).join(' · ');
-    const overview=reportOverview(s,paths,status);
+      scores?'Balken relativ zum Skalenmaximum.':'',
+      axis('jfls')?'JFLS-20 · Mittelwert in Klammern.':'',
+      axis('obc')?'OBC · Praxisinterne Teilsummen ohne Grenzwerte.':''].filter(Boolean).join(' · ');
+    const overview=reportOverview(s,paths,status,withRadar,drawing);
     return `<div class="dossier-actions">
       <button class="button primary" type="button" data-action="print" data-report="short">CMD-Kurzbericht · PDF</button>
       <button class="button" type="button" data-action="print" data-report="full">Ausführlicher Bericht · PDF</button>
       <button class="button" type="button" data-action="export-json">Fall speichern · JSON</button></div>
       <div class="abstract-print-frame"><section class="dossier-sheet summary-sheet abstract-sheet">${reportHeader('Untersuchungsergebnisse',status)}
       ${attention()}${has('screen')&&!screeningActive()?reportRow('Screening · Einstiegsfrage zu Schmerzen',displayYes('screenPain')):''}
-      ${findings}${scores}<div class="abstract-details">${measuresBlock}${drawing}${screeningDetails()}</div>
+      ${findings}${scores}${withRadar?'':subscaleNotes(s)}
+      <div class="abstract-details">${measuresBlock}${fua?drawing:''}${screeningDetails()}</div>
+      ${!fua&&!withRadar?drawing:''}
       ${footer?`<footer class="sheet-footer">${footer}</footer>`:''}</section></div>
       ${overview}
       <section class="explicit-answers">${reportHeader('Antwortprotokoll',status)}
@@ -663,6 +700,11 @@
       if(values.protocol==='screen'&&['clinic','review'].includes(data.stage))values.modules.push('fua');
     }
     delete values.protocol;
+    if(Object.hasOwn(values,'axisForms')){
+      const selected=values.axisForms;
+      if(!Array.isArray(selected)||!selected.length||selected.some(key=>!axisKeys.includes(key)))throw Error('Achse II');
+      values.axisForms=axisKeys.filter(key=>selected.includes(key));
+    }
     if(![2,3].includes(data.version)){
       // Die alte Nummerierung ab SF 5 hat heute eine andere Bedeutung.
       for(const [oldKey,key] of [['sf5','sq8'],['sf6','sq9'],['sf7','sq10'],['sf5side','noiseSide']]){
@@ -757,6 +799,47 @@
     return `<button type="button" class="menu-action" data-action="${action}">${title}<span aria-hidden="true">›</span></button>`;
   }
   const languageDialog=document.querySelector('#languageDialog');
+  const axisDialog=document.querySelector('#axisDialog');
+  const axisList=document.querySelector('#axisOptions');
+  function selectedForms(){
+    return [...axisList.querySelectorAll('input:checked')].map(field=>field.value);
+  }
+  function showAxisCount(){
+    const count=selectedForms().length;
+    document.querySelector('#axisCount').textContent=count+' / '+axisKeys.length;
+    document.querySelector('#axisApply').disabled=!count;
+    document.querySelector('#axisEmpty').hidden=!!count;
+  }
+  function editAxis(){
+    if(!practice()||state.stage!=='intake')return;
+    const current=v('axisForms',axisKeys);
+    axisList.innerHTML=axisOptions.map(({key,name,title})=>
+      `<label><input type="checkbox" value="${key}" ${current.includes(key)?'checked':''}>
+       <span><strong>${name}</strong><small>${title}</small></span></label>`).join('');
+    document.querySelector('#axisShared').hidden=!has('screen');
+    showAxisCount();
+    i18n.localize(axisDialog,systemLanguage);
+    axisDialog.showModal();
+    axisDialog.scrollTop=0;
+  }
+  axisList.addEventListener('change',showAxisCount);
+  axisDialog.addEventListener('close',()=>{
+    if(axisDialog.open)return;
+    const field=app.querySelector('#modules-axis');
+    if(field)field.checked=has('axis');
+  });
+  document.querySelector('#axisForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    if(!axisDialog.open||!practice()||state.stage!=='intake')return;
+    const forms=selectedForms();
+    if(!forms.length)return;
+    const previous=state.values;
+    state.values={...previous,axisForms:forms,modules:Object.keys(moduleNames).filter(key=>key==='axis'||has(key))};
+    if(!saveState()){state.values=previous;return;}
+    axisDialog.close();
+    render();
+    app.querySelector('[data-action="edit-axis"]').focus({preventScroll:true});
+  });
   const handoverDialog=document.querySelector('#handoverDialog');
   const systemSelect=document.querySelector('#systemLanguage');
   const patientSelect=document.querySelector('#patientLanguage');
@@ -1144,6 +1227,8 @@
   app.addEventListener('input',e=>{
     const f=e.target,key=f.dataset.key;
     if(!key||(!practice()&&state.stage!=='patient'))return;
+    // Commit the new module only when its selection has been confirmed.
+    if(key==='modules'&&f.value==='axis'&&f.checked){editAxis();return;}
     if(f.dataset.numeric){
       f.value=latinDigits(f.value).replace(/[,٫]/,'.');
       validateNumber(f);
@@ -1162,6 +1247,7 @@
       node.classList.toggle('hidden',!matches(node.dataset.when,node.dataset.values));
     }
     saveState();
+    if(key==='modules')document.querySelector('#axisSummary').hidden=!has('axis');
     if(key==='modules'&&state.started){
       backBtn.textContent=backLabel();
       document.querySelectorAll('[data-action="clinic"]').forEach(button=>button.firstChild.textContent=i18n.text(backLabel()));
@@ -1172,6 +1258,14 @@
     if(versionCheck.locked)return;
     const button=e.target.closest('button');if(!button)return;
     const action=button.dataset.action;
+    if(axisDialog.open){
+      if(action==='cancel-axis')axisDialog.close();
+      if(action==='axis-all'||action==='axis-none'){
+        axisList.querySelectorAll('input').forEach(field=>field.checked=action==='axis-all');
+        showAxisCount();
+      }
+      return;
+    }
     if(reportNotice.open){
       if(action==='accept-report-notice'&&practice()&&state.stage==='clinic')render({reportAccepted:true});
       return;
@@ -1195,6 +1289,7 @@
     if(action==='finish-branding'){document.querySelector('#brandingDialog').close();render();showSplash();return;}
     if(state.stage==='patient'&&action==='interrupt'){closeDrawer();openPasscode();return;}
     if(!practice())return;
+    if(action==='edit-axis'){editAxis();return;}
     if(action==='resume-patient'&&['clinic','review'].includes(state.stage)&&valid()){
       if(drawer.open)dismissDrawer();
       document.querySelector('#handoverName').textContent=[v('firstname'),v('surname'), '·', i18n.names[state.patientLanguage]].join(' ');
@@ -1252,11 +1347,12 @@
   passcodeDialog.addEventListener('close',()=>{if(!passcodeDialog.open)clearCodes();});
   window.addEventListener('storage',e=>{
     if(e.key!==STORAGE_KEY&&e.key!==CODE_KEY&&e.key!==null)return;
+    axisDialog.close();
     closeFile();caseMenu.close();drawer.close();passcodeDialog.close();
     load();render();
   });
   window.addEventListener('pageshow',event=>{
-    if(event.persisted){closeFile();caseMenu.close();drawer.close();passcodeDialog.close();load();render();}
+    if(event.persisted){axisDialog.close();closeFile();caseMenu.close();drawer.close();passcodeDialog.close();load();render();}
   });
   function showBranding(){if(branding?.logo)return;const preview=document.querySelector('#brandingPreview');preview.hidden=true;document.querySelector('#brandingError').textContent='';document.querySelector('#brandingDialog').showModal();}
   let splashTimer;
