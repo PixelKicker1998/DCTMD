@@ -113,3 +113,42 @@
  .science-actions .button{width:100%}
  .tools-bar:has(>button:nth-child(3)) [data-tool=back]{flex-basis:100%}
 }
+
+/* Timeline controls stay outside the printed clinical report. */
+.timeline-actions,.event-buttons,.event-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.timeline-actions{margin:4px 0 16px}
+.timeline-actions .button{margin:0;cursor:pointer;font-size:15px}
+.timeline-actions .primary{margin-inline-start:auto}
+#timelineExport:not(:empty){margin:0 0 16px}
+#timelineDownload{text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+#eventDialog{background:white;border-radius:14px;max-height:90dvh;overflow:auto}
+#eventForm{padding:24px;box-shadow:none}
+#eventForm h2{margin:0 0 20px}
+#eventForm label{display:block;font-size:15px;font-weight:600;margin:12px 0 6px}
+#eventForm input,#eventForm textarea{display:block;width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;background:white;color:#19232f;padding:10px 12px;border:1px solid #bdc9db;border-radius:8px}
+#eventForm textarea{resize:vertical;line-height:1.45}
+.event-buttons{justify-content:flex-end;margin-top:18px}
+.event-history{margin-top:18px}
+.event-history ol{padding:0;margin:0;list-style:none}
+.event-history li{display:flex;align-items:baseline;gap:12px;padding:12px 0;border-top:1px solid #dee4ee;break-inside:avoid}
+.event-index{font:600 13px/23px system-ui;min-width:23px;background:#984909;color:white;text-align:center;border-radius:8px;align-self:flex-start;flex:none}
+.event-history li>div:first-of-type{flex:1;min-width:0;overflow-wrap:anywhere}
+.event-history time{font-size:14px;color:#526174;display:inline-block;margin-inline-end:12px;direction:ltr}
+.event-history strong{font-size:15px;font-weight:600}
+.event-history p{color:#39495e;line-height:1.45;margin:4px 0 0;font-size:14px;white-space:pre-wrap}
+.event-options button{background:none;border:0;color:#194ab1;font:inherit;font-size:14px;min-height:38px;cursor:pointer}
+.event-options button:last-child{color:#963d25}
+.event-options button:hover{text-decoration:underline}
+.tools-print .event-history{margin:3mm 0}
+.tools-print .event-history h3{margin:0 0 2mm;break-after:avoid}
+.tools-print .event-history li{padding:1.5mm 0}
+.tools-print .event-history :is(time,p,strong){font-size:9pt}
+.tools-print .event-index{font-size:8pt;min-width:5mm;line-height:5mm}
+@media screen and (max-width:680px){
+  .timeline-actions .button,.event-buttons .button{flex:1 1 36%;padding-inline:7px;line-height:1.3;white-space:normal;min-height:44px;height:auto;font-size:14px}
+  .timeline-actions .primary{flex-basis:100%}
+  .event-history li{flex-wrap:wrap;row-gap:2px}
+  .event-options{width:100%;padding-inline-start:30px}
+  .event-history time{display:block}
+  #eventForm{padding:18px}
+}

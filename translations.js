@@ -1,6 +1,22 @@
 // Deutsche Originaltexte → English, Español, Français, Українська, العربية.
 // Arbeitsübersetzungen. Keine validierten Instrumentenfassungen.
 const translations = {
+  "Timeline laden": ["Load timeline", "Cargar cronología", "Charger la chronologie", "Завантажити хронологію", "تحميل الخط الزمني"],
+  "Timeline speichern": ["Save timeline", "Guardar cronología", "Enregistrer la chronologie", "Зберегти хронологію", "حفظ الخط الزمني"],
+  "Timeline herunterladen": ["Download timeline", "Descargar cronología", "Télécharger la chronologie", "Завантажити файл хронології", "تنزيل الخط الزمني"],
+  "Timeline wird verschlüsselt …": ["Encrypting timeline …", "Cifrando cronología…", "Chiffrement en cours…", "Шифрування хронології…", "جارٍ تشفير الخط الزمني…"],
+  "Timeline geändert. Bitte erneut speichern.": ["Timeline changed. Save it again.", "Cronología modificada. Vuelva a guardarla.", "Chronologie modifiée. Enregistrez-la à nouveau.", "Хронологію змінено. Збережіть її знову.", "تم تعديل الخط الزمني. يُرجى حفظه مجددًا."],
+  "Ungespeicherte Änderungen an der Timeline verwerfen?": ["Discard unsaved timeline changes?", "¿Descartar los cambios sin guardar en la cronología?", "Abandonner les modifications non enregistrées de la chronologie ?", "Відхилити незбережені зміни хронології?", "هل تريد تجاهل التغييرات غير المحفوظة في الخط الزمني؟"],
+  "Die neue Datei enthält alle Termine und Ereignisse.": ["The new file contains all visits and events.", "El nuevo archivo contiene todas las visitas y eventos.", "Le nouveau fichier contient toutes les consultations et tous les événements.", "Новий файл містить усі візити та події.", "يتضمن الملف الجديد جميع الزيارات والأحداث."],
+  "Fälle hinzufügen": ["Add cases", "Añadir casos", "Ajouter des dossiers", "Додати файли", "إضافة حالات"],
+  "Ereignis hinzufügen": ["Add event", "Añadir evento", "Ajouter un événement", "Додати подію", "إضافة حدث"],
+  "Ereignis": ["Event", "Evento", "Événement", "Подія", "حدث"],
+  "Ereignisse": ["Events", "Eventos", "Événements", "Події", "الأحداث"],
+  "Bezeichnung": ["Title", "Título", "Intitulé", "Назва", "العنوان"],
+  "Notiz (optional)": ["Note (optional)", "Nota (opcional)", "Note (facultative)", "Примітка (необов’язково)", "ملاحظة (اختياري)"],
+  "Bearbeiten": ["Edit", "Editar", "Modifier", "Редагувати", "تعديل"],
+  "Entfernen": ["Remove", "Eliminar", "Supprimer", "Видалити", "إزالة"],
+  "Ereignis entfernen?": ["Remove this event?", "¿Eliminar el evento?", "Supprimer cet événement ?", "Видалити цю подію?", "هل تريد إزالة هذا الحدث؟"],
   "Autor": ["Author", "Autor", "Auteur", "Автор", "المؤلف"],
   "Arztbrief": ["Clinical letter", "Informe médico", "Courrier médical", "Медичний лист", "خطاب طبي"],
   "Eine Falldatei auswählen und den Befundtext kopieren.": ["Select a case file and copy the clinical note.", "Seleccione un archivo de caso y copie la anotación clínica.", "Sélectionnez un dossier et copiez la note clinique.", "Виберіть файл і скопіюйте текст висновку.", "اختر ملف حالة وانسخ الملاحظة السريرية."],

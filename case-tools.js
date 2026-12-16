@@ -10,7 +10,9 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
   const fmt=(n,sign=false)=>number(n,language(),sign);
   const warning='PHQ-9 · Frage 9 positiv beantwortet. Bitte sofort persönlich besprechen und Sicherheit abklären.';
   let job=null,result=null,frame=null;
+  const editor=createTimelineEditor({dialog,output,current:()=>result,openPasscode,t,esc,practice,refresh:refreshEvents});
   function reset(){
+    editor.reset();output.inert=false;
     job=result=null;
     frame?.remove();frame=null;
     clearCsv();
@@ -33,6 +35,7 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
     i18n.localize(dialog,language());
     dialog.showModal();
   }
+  dialog.addEventListener('cancel',event=>{if(!editor.canLeave())event.preventDefault();});
   dialog.addEventListener('close',()=>{if(!dialog.open)reset();});
   for(const field of fields)field.addEventListener('change',()=>{
     const files=Array.from(field.files||[]);
@@ -43,33 +46,60 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
     status.textContent='';
     openPasscode('tools',{mode,files});
   });
+  function loadTimeline(file,code){
+    if(!practice()||dialog.open)return;
+    open();
+    return read({mode:'loadTimeline',files:[file]},code);
+  }
   async function read(request,code){
-    if(!request||job||result||!practice()||!dialog.open)return;
-    const {files,mode}=request,task=job={};
+    if(!request||job||!practice()||!dialog.open)return;
+    const {files,mode,source}=request;
+    if(mode==='saveTimeline')return editor.save(source,code);
+    const append=mode==='append';
+    if(append?(!result||source!==result):!!result)return;
+    const feedback=append?output.querySelector('#toolFeedback'):status;
+    const task=job={};
     const active=()=>task===job&&dialog.open&&practice();
     fields.forEach(field=>field.disabled=true);
-    const visits=[];
+    if(append){dialog.scrollTop=0;output.inert=true;}
+    const visits=[],cases=[];
+    let filename='';
     try{
       for(const [index,file] of files.entries()){
-        status.textContent=t('Falldatei wird geprüft …')+' '+(index+1)+' / '+files.length;
+        filename=file.name;
+        feedback.textContent=t('Falldatei wird geprüft …')+' '+(index+1)+' / '+files.length;
         const raw=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
         if(!active())return;
-        const parsed=parseCase(await caseFileCrypto.open(raw,code));
+        if(mode==='loadTimeline'){
+          const archive=await caseFileCrypto.openTimeline(raw,code);
+          if(!active())return;
+          task.ready=caseTimeline.build(archive.cases,archive.events,parseCase);
+          break;
+        }
+        const data=await caseFileCrypto.open(raw,code);
         if(!active())return;
+        if(mode==='timeline'||append){cases.push(data);continue;}
+        const parsed=parseCase(data);
         const visit=caseAnalysis.visit(parsed.values,!!parsed.drawing);
         visits.push(mode==='science'?caseReports.record(parsed.values,visit,diagnosisLabels):visit);
       }
-      if(mode==='timeline')task.ready={mode,...caseAnalysis.compare(visits)};
+      if(append){
+        // Commit all new visits together, only after validating identity and duplicates.
+        task.ready=caseTimeline.build([...source.cases,...cases],source.events,parseCase);
+        task.metric=source.rows[output.querySelector('#trendMetric')?.value]?.name;
+        task.append=true;
+      }else if(mode==='timeline')task.ready=caseTimeline.build(cases,[],parseCase);
       else if(mode==='science')task.ready={mode,science:caseReports.summary(visits)};
-      else task.ready={mode,single:visits[0]};
-      status.textContent='';
+      else if(mode!=='loadTimeline')task.ready={mode,single:visits[0]};
+      feedback.textContent='';
       reportNotice.showModal();reportNotice.scrollTop=0;
     }catch(error){
       if(!active())return;
       job=null;
       fields.forEach(field=>field.disabled=false);
+      output.inert=false;
       const invalid=t('Die Datei ist ungültig oder wurde mit einem anderen Praxiscode gespeichert. Der aktuelle Fall bleibt erhalten.');
-      status.textContent=error instanceof caseAnalysis.CaseError?t(error.message):[files[visits.length]?.name,invalid].filter(Boolean).join(' · ');
+      feedback.textContent=error instanceof caseAnalysis.CaseError?t(error.message):[filename,invalid].filter(Boolean).join(' · ');
     }
   }
   const pending=()=>!!job?.ready&&dialog.open;
@@ -78,6 +108,8 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
   function accept(){
     if(!pending()||!practice())return;
     reportNotice.close();
+    const {append,metric}=job;
+    editor.reset();output.inert=false;
     result=job.ready;job=null;
     const {mode,single,ordered,science}=result;
     picker.hidden=true;output.hidden=false;
@@ -100,7 +132,8 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
         output.querySelector('textarea').value=generate(single,{t,lang:language(),diagnosisLabels,dxTitles,moduleNames});
       }else{
         output.insertAdjacentHTML('beforeend',timelineView());
-        if(result.rows.length)choose(0);
+        if(result.rows.length)choose(Math.max(0,result.rows.findIndex(row=>row.name===metric)));
+        if(append)editor.changed();
       }
     }
     dialog.scrollTop=0;
@@ -153,16 +186,20 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
   function graph(row,mini=false,compact=false){
     const {values,min,peak,max}=row;
     const w=mini?118:compact?340:650,h=mini?36:206;
-    const left=mini?5:compact?42:50,right=mini?5:compact?40:48,top=mini?5:24,bottom=mini?5:32;
+    const hasEvents=!mini&&result.events.length>0;
+    const left=mini?5:compact?42:50,right=mini?5:compact?40:48,top=mini?5:hasEvents?48:24,bottom=mini?5:32;
     const low=Math.min(0,min),high=max||Math.max(1,Math.ceil(peak*1.1));
-    const x=i=>left+(w-left-right)*i/(values.length-1);
+    const scale=hasEvents?caseTimeline.scale(result.ordered,result.events):null;
+    const project=fraction=>left+(w-left-right)*fraction;
+    const x=i=>project(scale?scale.visit(i):i/(values.length-1));
+    const markers=scale?editor.markers(scale,project,h-bottom):'';
     const y=n=>top+(high-n)/(high-low)*(h-top-bottom);
     const point=i=>x(i)+' '+y(values[i]);
     let lines='',dots='',axis='';
     if(!mini)for(const tick of [low,(low+high)/2,high]){
       axis+=`<path d="M${left} ${y(tick)}H${w-right}" stroke="#dce4ef"/><text x="${left-12}" y="${y(tick)+5}" text-anchor="end">${fmt(tick)}</text>`;
     }
-    const step=Math.ceil((values.length-1)/(compact?2:5));
+    const step=Math.ceil((values.length-1)/Math.max(1,Math.floor((x(values.length-1)-x(0))/94)));
     values.forEach((value,i)=>{
       const day=date(result.ordered[i].day);
       const showLabel=i===values.length-1||i%step===0&&i<=values.length-1-step;
@@ -172,7 +209,7 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
       dots+=`<circle cx="${x(i)}" cy="${y(value)}" r="${mini?2.7:5}" fill="#2157c8" stroke="white" stroke-width="${mini?1:2}"><title>${day} · ${fmt(value)}</title></circle>`;
       if(!mini&&values.length<=(compact?5:8))dots+=`<text class="graph-value" x="${x(i)}" y="${y(value)-10}" text-anchor="middle">${fmt(value)}</text>`;
     });
-    return `<svg class="${mini?'mini-trend':compact?'main-trend compact':'main-trend'}" dir="ltr" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label(row)}">${axis}<path d="${lines}" stroke="#2157c8" stroke-width="${mini?2:3}" fill="none"/>${dots}</svg>`;
+    return `<svg class="${mini?'mini-trend':compact?'main-trend compact':'main-trend'}" dir="ltr" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label(row)}">${axis}${markers}<path d="${lines}" stroke="#2157c8" stroke-width="${mini?2:3}" fill="none"/>${dots}</svg>`;
   }
   function generalNotes(){
     const {ordered,repeated,rows}=result;
@@ -212,13 +249,18 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
   }
   function timelineView(){
     const {rows,ordered}=result;
-    return `${generalNotes()}
+    return `${editor.actions()}${generalNotes()}
       ${rows.length?`<section class="trend-panel">
         <div class="trend-select"><label for="trendMetric">${t('Messgröße')}</label><select id="trendMetric">
           ${rows.map((r,i)=>`<option value="${i}">${label(r)}</option>`).join('')}</select></div>
         <div id="trendPlot"></div></section>`:''}
+      <div id="timelineEvents">${editor.list()}</div>
       <details class="trend-details" ${rows.length?'':'open'}><summary>${t('Termine')} · ${ordered.length}</summary><div id="trendVisits">${visitsTable()}</div></details>
       ${rows.length?`<h3>${t('Alle Messgrößen')}</h3>${summary()}`:''}`;
+  }
+  function refreshEvents(){
+    output.querySelector('#timelineEvents').innerHTML=editor.list();
+    if(result.rows.length)choose(+output.querySelector('#trendMetric').value);
   }
   function statistics(row){
     const stats=[['Erster Wert',fmt(row.first),date(row.start)],['Letzter Wert',fmt(row.last),date(row.end)],
@@ -249,7 +291,7 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
     return `<header><div>DC/TMD<h1>${t('Verlaufskontrolle')}</h1></div>${brandImage()}</header>
       <div class="tools-person">${person(ordered[0])}<span>${t('Termine')} · ${ordered.length}</span></div>
       ${generalNotes()}${chosen?`<h2>${label(chosen)}</h2>${statistics(chosen)}${graph(chosen)}`:''}
-      ${visitsTable(chosen)}${rows.length?`<section class="${section}">${heading}<h2>${t('Alle Messgrößen')}</h2>${summary(true)}</section>`:''}
+      ${editor.list(true)}${visitsTable(chosen)}${rows.length?`<section class="${section}">${heading}<h2>${t('Alle Messgrößen')}</h2>${summary(true)}</section>`:''}
       ${detail}<p class="tool-hint">${t('Automatisch erstellt. Bitte alle Angaben vor Verwendung prüfen.')}</p>`;
   }
   async function print(){
@@ -296,8 +338,8 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
     const button=event.target.closest('button[data-tool]');
     if(!button||!dialog.open||!practice())return;
     switch(button.dataset.tool){
-      case 'close':close();break;
-      case 'back':reset();fields[0].focus();break;
+      case 'close':if(editor.canLeave())close();break;
+      case 'back':if(editor.canLeave()){reset();fields[0].focus();}break;
       case 'select':
         choose(+button.dataset.row);
         dialog.scrollTop=0;output.querySelector('select').focus({preventScroll:true});break;
@@ -305,5 +347,5 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
       case 'print':print();break;
     }
   });
-  return {open,close,pending,read,accept};
+  return {open,close,pending,read,accept,loadTimeline};
 }

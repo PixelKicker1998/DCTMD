@@ -973,7 +973,7 @@
     }catch{toast('Lokaler Speicher ist nicht verfügbar.');return;}
     const setup=record===null,legacy=setup&&existingCase;
     codeRequest={record,legacy,action,file};
-    document.querySelector('#codeTitle').textContent=setup?'Praxiscode festlegen':action==='tools'?'Werkzeuge':action==='languages'?'Sprachen':action==='export'?'Fall speichern':['import','launch'].includes(action)?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
+    document.querySelector('#codeTitle').textContent=setup?'Praxiscode festlegen':action==='loadTimeline'||(action==='launch'&&/\.dctimeline$/i.test(file.name))?'Timeline laden':action==='tools'?'Werkzeuge':action==='languages'?'Sprachen':action==='export'?'Fall speichern':['import','launch'].includes(action)?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
     document.querySelector('#codeHint').textContent=setup?'Wählen Sie vier Ziffern für den Praxisbereich. Der Code gilt auf diesem Gerät für alle Fälle.':'Bitte geben Sie Ihren vierstelligen Praxiscode ein.';
     document.querySelector('#previousCode').hidden=oldCode.disabled=!legacy;
     document.querySelector('#repeatCode').hidden=codeConfirm.disabled=!setup;
@@ -1016,10 +1016,22 @@
     if(action==='languages')return editLanguages();
     if(action==='export')return exportJson(code);
     if(action==='import')return importJson(request.file,code);
+    if(action==='loadTimeline'){
+      if(!practice()||!caseMenu.open)return;
+      caseMenu.close();
+      return tools.loadTimeline(request.file,code);
+    }
     if(action==='launch'){
       if(versionCheck.locked||['patient','returned'].includes(state.stage))return;
-      unlocked=true;
-      render();
+      if(/\.dctimeline$/i.test(request.file.name)){
+        // A cold launch must not render or unlock a different patient's report behind the timeline.
+        if(!practice()){
+          unlocked=true;
+          document.querySelector('#caseTools').addEventListener('close',()=>{unlocked=false;},{once:true});
+        }
+        return tools.loadTimeline(request.file,code);
+      }
+      if(!practice()){unlocked=true;render();}
       if(reportNotice.open){launchFiles.unshift(request.file);return;}
       caseMenu.showModal();
       return importJson(request.file,code);
@@ -1109,6 +1121,12 @@
     app.querySelector('[data-action="clear-drawing"]').addEventListener('click',()=>{history.push(canvas.toDataURL());ctx.clearRect(0,0,canvas.width,canvas.height);state.drawing='';saveState()});
   }
   // Die Dateiaktion benötigt nach der asynchronen Codeprüfung einen echten Klick.
+  const timelineImport=document.querySelector('#timelineImport');
+  timelineImport.addEventListener('change',()=>{
+    const file=timelineImport.files?.[0];
+    timelineImport.value='';
+    if(file&&practice()&&caseMenu.open)openPasscode('loadTimeline',file);
+  });
   const importFile=document.querySelector('#importFile');
   // Keep the handle only. File contents are read after the practice code is verified.
   const launchFiles=[];
@@ -1122,7 +1140,7 @@
     window.launchQueue.setConsumer(({files})=>{
       if(versionCheck.locked)return;
       for(const handle of files||[]){
-        if(handle.kind==='file'&&/\.dctmd$/i.test(handle.name)){
+        if(handle.kind==='file'&&/\.(?:dctmd|dctimeline)$/i.test(handle.name)){
           launchFiles.push({name:handle.name,text:async()=> (await handle.getFile()).text()});
         }
       }

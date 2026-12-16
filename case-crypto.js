@@ -51,5 +51,28 @@ const caseFileCrypto=(()=>{
     const initials=(initial(firstname)+initial(surname)).toUpperCase();
     return (initials||'Fall')+'.dctmd';
   }
-  return {seal,open,filename};
+  // Timelines contain free-text events and may include legacy plaintext cases.
+  // Encrypt the complete payload, authenticating the format identifier and version.
+  const timelineHeader={type:'dctimeline',version:1};
+  function base64(buffer){
+    const data=new Uint8Array(buffer),parts=[];
+    for(let i=0;i<data.length;i+=24576)parts.push(btoa(String.fromCharCode(...data.subarray(i,i+24576))));
+    return parts.join('');
+  }
+  async function sealTimeline({cases,events},code){
+    const salt=bytes(16),iv=bytes(12);
+    const payload=encode(JSON.stringify({cases,events}));
+    const ciphertext=await crypto.subtle.encrypt(params(iv,timelineHeader),await key(code,salt),payload);
+    return {...timelineHeader,salt:hex(salt),iv:hex(iv),ciphertext:base64(ciphertext)};
+  }
+  async function openTimeline(file,code){
+    if(file?.type!==timelineHeader.type||file.version!==timelineHeader.version||
+      typeof file.ciphertext!=='string')throw Error('Timeline');
+    const iv=unhex(file.iv,12),salt=unhex(file.salt,16);
+    const binary=atob(file.ciphertext),bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    const plain=await crypto.subtle.decrypt(params(iv,timelineHeader),await key(code,salt),bytes);
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  return {seal,open,filename,sealTimeline,openTimeline};
 })();

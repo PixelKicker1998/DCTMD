@@ -111,6 +111,17 @@ Im freigeschalteten Praxisbereich öffnet das Seitenmenü unter „Werkzeuge“ 
 
 „Verlaufsbericht · PDF“ öffnet den Druckdialog für die ausgewählte Kurve, die Messgrößenübersicht und die Einzelwerte. Dort „Als PDF sichern“ bzw. „Als PDF speichern“ wählen. Der Bericht enthält personenbezogene Angaben.
 
+### Timeline mit Ereignissen
+
+1. Im Praxisbereich „Werkzeuge“ → „Verlaufskontrolle“ öffnen und mindestens zwei Falldateien derselben Person auswählen.
+2. Unter „Ereignis hinzufügen“ Datum, Bezeichnung und optional eine Notiz eintragen. Das Datum ist zunächst auf den letzten Termin gesetzt. Auch Ereignisse zwischen den Terminen sind möglich. „Bearbeiten“ und „Entfernen“ stehen direkt am Eintrag.
+3. Die nummerierten Markierungen im großen Diagramm entsprechen der Liste darunter. Zwischen zwei Terminen richtet sich die Position nach dem Zeitanteil innerhalb dieses Intervalls. Nahe beieinanderliegende Markierungen teilen sich eine Nummernspanne. Ereignisse verändern die Messwerte und die Statistik nicht. Der PDF-Bericht enthält die Markierungen und die Ereignisliste einschließlich Notizen.
+4. „Timeline speichern“ wählen, den Praxiscode eingeben und „Timeline herunterladen“ anklicken. Die Datei heißt beispielsweise `AM.dctimeline`. Den Download vor dem Schließen prüfen.
+5. Später „Fallmanagement“ → „Timeline laden“ öffnen und die Datei auswählen. Die ursprünglichen Einzeldateien werden nicht mehr benötigt. „Fälle hinzufügen“ übernimmt einen oder mehrere weitere Befunde. Die App prüft die komplette Auswahl, sortiert die Termine und berechnet die Ergebnisse neu. Bei einem Fehler bleibt der bisherige Verlauf erhalten.
+6. Erneut speichern und die aktuelle Datei für die nächste Kontrolle verwenden. Änderungen erfolgen im Arbeitsspeicher. Die App überschreibt die Quelldateien nicht automatisch. Der separat geöffnete Einzelfall bleibt unverändert.
+
+Eine `.dctimeline` enthält die vollständigen Fälle mit Antworten und Zeichnungen sowie die Ereignisse. Ihr gesamter Inhalt wird mit dem eingegebenen Praxiscode verschlüsselt, auch beim Einlesen alter Klartextfälle. Zum Öffnen wird derselbe Code benötigt. Der vierstellige Code hat nur 10.000 mögliche Werte. Dateien weiterhin in einem zugriffsgeschützten Bereich aufbewahren. Beim Teilen eines Verlaufs prüfen, ob der PDF-Bericht für den Zweck ausreicht.
+
 ### Scientific Summary
 
 Eine oder mehrere Falldateien derselben oder verschiedener Personen auswählen. „CSV herunterladen“ speichert eine UTF-8-Datei mit BOM, Semikolon als Trennzeichen, Dezimalkomma und einer Kopfzeile mit sprachunabhängigen Variablennamen. Jede Datei ergibt eine Zeile in Auswahlreihenfolge, auch bei Duplikaten. „Kodierte Einzelantworten und Befunde ergänzen“ fügt zusätzliche Spalten für die erfassten strukturierten Angaben hinzu. Die Vorschau zeigt nur einen Ausschnitt. Bei einem Lesefehler erfolgt kein unvollständiger Export.
@@ -128,7 +139,7 @@ Eine oder mehrere Falldateien derselben oder verschiedener Personen auswählen. 
 
 Die DCTMD-Datei trägt die Initialen von Vorname und Nachname, etwa `FM.dctmd`. Ohne verwertbare Buchstaben lautet der Ersatzname `Fall.dctmd`. Bei gleichen Initialen vor dem Speichern auf mögliche Dateikonflikte achten.
 
-Die Endung `.dctmd` kennzeichnet die weiterhin als DCTMD-Datei gespeicherten Fälle. Ältere `.json`-Dateien bleiben in der Fallverwaltung und allen Werkzeugen lesbar. Die installierte App registriert `.dctmd` über den [Dateihandler im Web-App-Manifest](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/file_handlers). Das Öffnen aus dem Dateimanager hängt von Browser und Betriebssystem ab. Alternativ die Datei unter „Fallmanagement“ öffnen.
+Die Endung `.dctmd` kennzeichnet die weiterhin als JSON gespeicherten Fälle. Ältere `.json`-Dateien bleiben in der Fallverwaltung und allen Werkzeugen lesbar. Die installierte App registriert `.dctmd` und `.dctimeline` über den [Dateihandler im Web-App-Manifest](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/file_handlers). Das Öffnen aus dem Dateimanager hängt von Browser und Betriebssystem ab. Alternativ die Datei unter „Fallmanagement“ öffnen.
 
 Ab Dateiversion 4 werden Vorname, Nachname und Geburtsdatum gemeinsam mit AES-256-GCM verschlüsselt. Jeder Export erhält einen neuen Salt und Initialisierungsvektor. Der Schlüssel wird aus dem Praxiscode mit PBKDF2-HMAC-SHA-256 und 600.000 Iterationen abgeleitet. Die übrigen Daten sind lesbar und in die Integritätsprüfung einbezogen. Manuelle Änderungen können den Import verhindern. Zum Laden muss derselbe Praxiscode eingerichtet sein. Ältere Klartextdateien lassen sich weiter einlesen. Erst ein neuer Export schützt die drei Felder in der neuen Datei.
 
