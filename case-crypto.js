@@ -49,7 +49,7 @@ const caseFileCrypto=(()=>{
   function filename({firstname='',surname=''}){
     const initial=name=>name.normalize('NFC').match(/\p{L}\p{M}*/u)?.[0]||'';
     const initials=(initial(firstname)+initial(surname)).toUpperCase();
-    return (initials||'Fall')+'.json';
+    return (initials||'Fall')+'.dctmd';
   }
   return {seal,open,filename};
 })();

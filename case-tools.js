@@ -3,7 +3,8 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
   const dialog=document.querySelector('#caseTools'),picker=document.querySelector('#toolsPicker');
   const status=document.querySelector('#toolsStatus'),output=document.querySelector('#toolsResult');
   const title=document.querySelector('#toolsTitle');
-  const entryFile=document.querySelector('#entryFile'),timelineFiles=document.querySelector('#timelineFiles');
+  const fields=['entryFile','letterFile','timelineFiles','scienceFiles'].map(id=>document.querySelector('#'+id));
+  let csvUrl=null,downloaded=false;
   const {date,number}=caseAnalysis;
   const t=key=>i18n.text(key,language());
   const fmt=(n,sign=false)=>number(n,language(),sign);
@@ -12,8 +13,8 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
   function reset(){
     job=result=null;
     frame?.remove();frame=null;
-    entryFile.disabled=timelineFiles.disabled=false;
-    entryFile.value=timelineFiles.value='';
+    clearCsv();
+    for(const field of fields){field.disabled=false;field.value='';}
     status.textContent='';
     title.textContent=t('Werkzeuge');
     output.innerHTML='';
@@ -33,20 +34,20 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
     dialog.showModal();
   }
   dialog.addEventListener('close',()=>{if(!dialog.open)reset();});
-  for(const field of [entryFile,timelineFiles])field.addEventListener('change',()=>{
+  for(const field of fields)field.addEventListener('change',()=>{
     const files=Array.from(field.files||[]);
     field.value='';
     if(!files.length||!practice()||!dialog.open||job||result)return;
-    const timeline=field===timelineFiles;
-    if(timeline&&files.length<2){status.textContent=t('Bitte mindestens zwei JSON-Dateien auswählen.');return;}
+    const mode=field.dataset.mode;
+    if(mode==='timeline'&&files.length<2){status.textContent=t('Bitte mindestens zwei Falldateien auswählen.');return;}
     status.textContent='';
-    openPasscode('tools',{timeline,files});
+    openPasscode('tools',{mode,files});
   });
   async function read(request,code){
     if(!request||job||result||!practice()||!dialog.open)return;
-    const {files,timeline}=request,task=job={};
+    const {files,mode}=request,task=job={};
     const active=()=>task===job&&dialog.open&&practice();
-    entryFile.disabled=timelineFiles.disabled=true;
+    fields.forEach(field=>field.disabled=true);
     const visits=[];
     try{
       for(const [index,file] of files.entries()){
@@ -55,15 +56,18 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
         if(!active())return;
         const parsed=parseCase(await caseFileCrypto.open(raw,code));
         if(!active())return;
-        visits.push(caseAnalysis.visit(parsed.values,!!parsed.drawing));
+        const visit=caseAnalysis.visit(parsed.values,!!parsed.drawing);
+        visits.push(mode==='science'?caseReports.record(parsed.values,visit,diagnosisLabels):visit);
       }
-      task.ready=timeline?caseAnalysis.compare(visits):{single:visits[0]};
+      if(mode==='timeline')task.ready={mode,...caseAnalysis.compare(visits)};
+      else if(mode==='science')task.ready={mode,science:caseReports.summary(visits)};
+      else task.ready={mode,single:visits[0]};
       status.textContent='';
       reportNotice.showModal();reportNotice.scrollTop=0;
     }catch(error){
       if(!active())return;
       job=null;
-      entryFile.disabled=timelineFiles.disabled=false;
+      fields.forEach(field=>field.disabled=false);
       const invalid=t('Die Datei ist ungültig oder wurde mit einem anderen Praxiscode gespeichert. Der aktuelle Fall bleibt erhalten.');
       status.textContent=error instanceof caseAnalysis.CaseError?t(error.message):[files[visits.length]?.name,invalid].filter(Boolean).join(' · ');
     }
@@ -75,25 +79,60 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
     if(!pending()||!practice())return;
     reportNotice.close();
     result=job.ready;job=null;
-    const {single,ordered}=result;
+    const {mode,single,ordered,science}=result;
     picker.hidden=true;output.hidden=false;
     dialog.classList.add('tools-wide');
-    title.textContent=t(single?'Eintrag generieren':'Verlaufskontrolle');
-    const range=single?date(single.day):date(ordered[0].day)+' – '+date(ordered.at(-1).day);
-    output.innerHTML=`<div class="tools-bar"><button type="button" class="button" data-tool="back">${t('Andere Dateien')}</button>
-      <button type="button" class="button primary" data-tool="${single?'copy':'print'}">${t(single?'Eintrag kopieren':'Verlaufsbericht · PDF')}</button></div>
-      <div class="tools-person">${person(single||ordered[0])}<bdi>${range}</bdi></div>
-      <div id="toolFeedback" role="status"></div>`;
-    if(single){
-      output.insertAdjacentHTML('beforeend',`<label class="tools-label" for="entryText">${t('Befundtext prüfen und bearbeiten')}</label>
-        <textarea id="entryText" spellcheck="false" autocomplete="off"></textarea>`);
-      output.querySelector('textarea').value=caseAnalysis.note(single,{t,lang:language(),diagnosisLabels,dxTitles,moduleNames});
+    title.textContent=t({entry:'Eintrag generieren',letter:'Arztbrief',timeline:'Verlaufskontrolle',science:'Scientific Summary'}[mode]);
+    const back=`<button type="button" class="button" data-tool="back">${t('Andere Dateien')}</button>`;
+    const copyButton=single?`<button type="button" class="button ${mode==='entry'?'primary':''}" data-tool="copy">${t(mode==='entry'?'Eintrag kopieren':'Brief kopieren')}</button>`:'';
+    const printButton=['letter','timeline'].includes(mode)?`<button type="button" class="button primary" data-tool="print">${t(mode==='letter'?'Arztbrief · PDF':'Verlaufsbericht · PDF')}</button>`:'';
+    output.innerHTML=`<div class="tools-bar">${back}${copyButton}${printButton}</div><div id="toolFeedback" role="status"></div>`;
+    if(science){
+      showScience(science);
     }else{
-      output.insertAdjacentHTML('beforeend',timelineView());
-      if(result.rows.length)choose(0);
+      const range=single?date(single.day):date(ordered[0].day)+' – '+date(ordered.at(-1).day);
+      output.insertAdjacentHTML('beforeend',`<div class="tools-person">${person(single||ordered[0])}<bdi>${range}</bdi></div>`);
+      if(single){
+        const letter=mode==='letter';
+        output.insertAdjacentHTML('beforeend',`<label class="tools-label" for="entryText">${t(letter?'Arztbrief prüfen und bearbeiten':'Befundtext prüfen und bearbeiten')}</label>
+          <textarea id="entryText" spellcheck="false" autocomplete="off"></textarea>`);
+        const generate=letter?caseReports.letter:caseAnalysis.note;
+        output.querySelector('textarea').value=generate(single,{t,lang:language(),diagnosisLabels,dxTitles,moduleNames});
+      }else{
+        output.insertAdjacentHTML('beforeend',timelineView());
+        if(result.rows.length)choose(0);
+      }
     }
     dialog.scrollTop=0;
     output.querySelector('[data-tool=back]').focus({preventScroll:true});
+  }
+  function showScience(science){
+    const headers=['subject_id','visit_date','cpi','phq9','gad7','pss10','obc_total','jfls20','open_active_mm'];
+    const preview=science.rows.slice(0,8).map(({data})=>`<tr>${headers.map(key=>`<td>${esc(typeof data[key]==='number'?fmt(data[key]):data[key]||'–')}</td>`).join('')}</tr>`).join('');
+    output.insertAdjacentHTML('beforeend',`<div class="tools-person"><strong>${t('Falldateien')} · ${science.rows.length}</strong><span id="columnCount"></span><span>CSV · UTF-8</span></div>
+      <p class="tool-hint">${t('Eine Zeile pro Datei. Die Kennungen gelten nur für diesen Export. Namen, Geburtsdaten, Freitexte und Bilder sind ausgeschlossen.')}</p>
+      <p class="tool-alert">${t('Die CSV enthält unverschlüsselte Gesundheitsdaten und Besuchsdaten. Bitte vertraulich behandeln.')}</p>
+      <div class="science-actions"><label><input id="includeItems" type="checkbox" ${science.extra.length?'':'disabled'}>${t('Kodierte Einzelantworten und Befunde ergänzen')}</label>
+        <a id="scienceDownload" class="button primary" download="Scientific_Summary.csv">${t('CSV herunterladen')}</a></div>
+      <h3>${t('Vorschau der ersten Zeilen und ausgewählter Spalten')}</h3>
+      <div class="tools-table-wrap" dir="ltr"><table class="tools-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${preview}</tbody></table></div>`);
+    updateCsv();
+  }
+  function clearCsv(){
+    if(!csvUrl)return;
+    const url=csvUrl;csvUrl=null;
+    // Keep an activated link alive while the browser starts saving it.
+    if(downloaded)setTimeout(()=>URL.revokeObjectURL(url),60000);
+    else URL.revokeObjectURL(url);
+    downloaded=false;
+  }
+  function updateCsv(){
+    const science=result.science,include=output.querySelector('#includeItems').checked;
+    clearCsv();
+    output.querySelector('#columnCount').textContent=t('Spalten')+' · '+(science.headers.length+(include?science.extra.length:0));
+    const blob=new Blob([caseReports.csv(science,include)],{type:'text/csv;charset=utf-8'});
+    csvUrl=URL.createObjectURL(blob);
+    output.querySelector('#scienceDownload').href=csvUrl;
   }
   async function copy(){
     const area=output.querySelector('textarea'),feedback=output.querySelector('#toolFeedback');
@@ -101,7 +140,7 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
     const current=result;
     try{
       await navigator.clipboard.writeText(area.value);
-      if(result===current)feedback.textContent=t('Eintrag kopiert.');
+      if(result===current)feedback.textContent=t(result.mode==='letter'?'Brief kopiert.':'Eintrag kopiert.');
     }catch{
       if(result!==current)return;
       area.focus();area.select();area.setSelectionRange(0,area.value.length);
@@ -215,6 +254,10 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
   }
   async function print(){
     const current=result,feedback=output.querySelector('#toolFeedback');
+    const letter=result.mode==='letter';
+    const area=output.querySelector('textarea');
+    if(letter&&!area.value.trim()){area.focus();return;}
+    const contents=letter?`<article class="letter-print">${brandImage()}<div>${esc(area.value)}</div></article>`:report();
     frame?.remove();
     const sheet=frame=document.createElement('iframe');
     sheet.title='Dossier-Druckansicht';
@@ -224,8 +267,8 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
       const css=document.querySelector('link[href="case-tools.css"]').href;
       const loaded=new Promise(resolve=>sheet.addEventListener('load',resolve,{once:true}));
       sheet.srcdoc=`<!doctype html><html lang="${language()}" dir="${language()==='ar'?'rtl':'ltr'}"><head><meta charset="utf-8">
-        <title>DC-TMD · ${t('Verlaufskontrolle')}</title><link rel="stylesheet" href="${esc(css)}"></head>
-        <body class="tools-print">${report()}</body></html>`;
+        <title>DC-TMD · ${t(letter?'Arztbrief':'Verlaufskontrolle')}</title><link rel="stylesheet" href="${esc(css)}"></head>
+        <body class="tools-print">${contents}</body></html>`;
       document.body.append(sheet);
       await loaded;
       const doc=sheet.contentDocument;
@@ -241,14 +284,20 @@ function createCaseTools({practice,openPasscode,parseCase,reportNotice,esc,brand
     }
   }
   output.addEventListener('change',event=>{
+    if(event.target.id==='includeItems'&&practice()&&dialog.open&&result?.science)updateCsv();
     if(event.target.id==='trendMetric'&&practice()&&dialog.open)choose(+event.target.value);
   });
   dialog.addEventListener('click',event=>{
+    if(event.target.id==='scienceDownload'){
+      if(!practice()||!dialog.open||!result?.science||!csvUrl)event.preventDefault();
+      else downloaded=true;
+      return;
+    }
     const button=event.target.closest('button[data-tool]');
     if(!button||!dialog.open||!practice())return;
     switch(button.dataset.tool){
       case 'close':close();break;
-      case 'back':reset();entryFile.focus();break;
+      case 'back':reset();fields[0].focus();break;
       case 'select':
         choose(+button.dataset.row);
         dialog.scrollTop=0;output.querySelector('select').focus({preventScroll:true});break;

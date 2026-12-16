@@ -51,7 +51,9 @@ dialog.workflow.drawer-open::backdrop{background:#15243b35;backdrop-filter:blur(
 
 .drawer-actions .app-identity{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .app-identity img{border-radius:8px}
-#versionContact{margin:auto 0 0;padding:0 28px 22px;font-size:12px;line-height:1.55;color:#6b7482}
+.drawer-meta{margin:auto 0 0;padding:0 28px 22px;font-size:12px;line-height:1.55;color:#6b7482}
+.drawer-meta p{font:inherit;color:inherit;margin:0}
+.drawer-meta p:not([hidden])+p{margin-top:8px}
 #versionContact time{font-variant-numeric:tabular-nums}
 #updateNotice{display:none}
 html[data-update-required] body>:not(#updateNotice){display:none!important}

@@ -34,7 +34,10 @@
 
   <button id="workflowToggle" class="workflow-toggle" type="button" data-action="open-menu" aria-label="Seitenmenü öffnen" aria-haspopup="dialog" aria-controls="workflow" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
   <dialog id="workflow" class="workflow" aria-label="Seitenmenü"><div class="drawer-heading"><span>Seitenmenü</span><button type="button" class="drawer-close" data-action="close-menu" aria-label="Seitenmenü einklappen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="workflowContent"></div>
-    <p id="versionContact" hidden>Letzter Versions-abgleich<br><time translate="no"></time></p>
+    <footer class="drawer-meta">
+      <p id="versionContact" hidden>Letzter Versions-abgleich<br><time translate="no"></time></p>
+      <p><span>Autor</span> · <bdi translate="no">Johannes Schrenker</bdi></p>
+    </footer>
   </dialog>
   <main id="app" class="app" tabindex="-1"></main>
 
@@ -123,13 +126,23 @@
       <p>Die Dateien werden lokal ausgewertet. Der geöffnete Fall bleibt unverändert.</p>
       <label class="case-picker">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14v-9M9 15l1-4 9-9 3 3-9 9zM17 4l3 3"/></svg>
-        <span><strong>Eintrag generieren</strong><small>Eine Fall-JSON auswählen und den Befundtext kopieren.</small></span>
-        <input type="file" id="entryFile" accept=".json,application/json">
+        <span><strong>Eintrag generieren</strong><small>Eine Falldatei auswählen und den Befundtext kopieren.</small></span>
+        <input type="file" id="entryFile" data-mode="entry" accept=".dctmd,.json,application/vnd.dctmd+json,application/json">
+      </label>
+      <label class="case-picker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 11h8M8 15h8M8 18h4"/></svg>
+        <span><strong>Arztbrief</strong><small>Aus einer Falldatei einen bearbeitbaren Brief erstellen.</small></span>
+        <input type="file" id="letterFile" data-mode="letter" accept=".dctmd,.json,application/vnd.dctmd+json,application/json">
       </label>
       <label class="case-picker">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 15l5-6 4 3 6-8"/></svg>
-        <span><strong>Verlaufskontrolle</strong><small>Mindestens zwei Fall-JSONs derselben Person auswählen.</small></span>
-        <input type="file" id="timelineFiles" accept=".json,application/json" multiple>
+        <span><strong>Verlaufskontrolle</strong><small>Mindestens zwei Falldateien derselben Person auswählen.</small></span>
+        <input type="file" id="timelineFiles" data-mode="timeline" accept=".dctmd,.json,application/vnd.dctmd+json,application/json" multiple>
+      </label>
+      <label class="case-picker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11M16 9v11"/></svg>
+        <span><strong translate="no">Scientific Summary</strong><small>Ergebnisse mehrerer Personen und Termine als CSV exportieren.</small></span>
+        <input type="file" id="scienceFiles" data-mode="science" accept=".dctmd,.json,application/vnd.dctmd+json,application/json" multiple>
       </label>
       <div id="toolsStatus" role="status" translate="no"></div>
     </div>
@@ -139,7 +152,7 @@
     <button class="dialog-close" type="button" data-action="close-case-menu" aria-label="Fallmanagement schließen">×</button>
     <h2 id="caseMenuTitle">Fallmanagement</h2><p>Fallaktionen werden mit dem Praxiscode bestätigt.</p>
     <label class="menu-action case-picker" data-action="import-json">Fall laden <span aria-hidden="true">↑</span>
-      <input id="importFile" type="file" accept=".json,application/json" aria-label="Fall laden – JSON-Datei auswählen">
+      <input id="importFile" type="file" accept=".dctmd,.json,application/vnd.dctmd+json,application/json" aria-label="Fall laden – Falldatei auswählen">
     </label>
     <button class="menu-action" type="button" data-action="export-json">Fall speichern <span aria-hidden="true">↓</span></button>
     <button class="menu-action danger" type="button" data-action="reset">Neuen Fall beginnen</button>
@@ -150,7 +163,7 @@
     <p id="caseFileName" translate="no"></p>
     <p id="caseFileMessage" role="status"></p>
     <button class="button primary full" type="button" data-action="replace-case" hidden>Fall übernehmen</button>
-    <a class="button primary full" id="caseDownload" hidden>JSON-Datei herunterladen</a>
+    <a class="button primary full" id="caseDownload" hidden>DCTMD-Datei herunterladen</a>
     <button class="button full" id="caseFileCancel" type="button" data-action="close-file">Abbrechen</button>
   </div></dialog>
 
@@ -173,6 +186,7 @@
   <script src="diagnosis.js"></script>
   <script src="scores.js"></script>
   <script src="case-analysis.js"></script>
+  <script src="case-reports.js"></script>
   <script src="case-tools.js"></script>
   <script src="version-check.js"></script>
   <script src="app.js"></script>

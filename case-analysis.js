@@ -40,7 +40,7 @@ const caseAnalysis=(()=>{
       examiner:fua?clean(values.examiner):'',interrupted:fua&&values.openInterrupted==='1'};
   }
   function compare(visits){
-    if(visits.length<2)throw new CaseError('Bitte mindestens zwei JSON-Dateien auswählen.');
+    if(visits.length<2)throw new CaseError('Bitte mindestens zwei Falldateien auswählen.');
     const people=new Set();
     for(const v of visits){
       if(!v.firstname||!v.surname||!validDate(v.birthdate))throw new CaseError('Für den Vergleich fehlen vollständige Stammdaten.');

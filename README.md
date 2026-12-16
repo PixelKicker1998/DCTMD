@@ -21,7 +21,7 @@ Auf dem iPad die veröffentlichte HTTPS-Adresse in Safari öffnen und Teilen →
 
 Nach dem ersten vollständigen Laden stehen die App-Dateien durch den Service Worker offline zur Verfügung. Beim nächsten Online-Aufruf werden aktuelle Dateien geladen. Eine wartende Service-Worker-Version wird aktiv, sobald alle geöffneten Fenster der bisherigen App geschlossen wurden.
 
-Im Seitenmenü bestätigt „Offline einsatzbereit“, dass alle benötigten Dateien der aktiven App-Version im Cache liegen. Erst danach die App ohne Verbindung verwenden. Start, Fragebogen, Touch-Zeichnung, Logo, Scores, PDF-Druck und JSON-Import/-Export benötigen dann keine Internetverbindung. Der PDF-Druckdialog wird vom Betriebssystem bereitgestellt.
+Im Seitenmenü bestätigt „Offline einsatzbereit“, dass alle benötigten Dateien der aktiven App-Version im Cache liegen. Erst danach die App ohne Verbindung verwenden. Start, Fragebogen, Touch-Zeichnung, Logo, Scores, PDF-Druck und Import und Export von Falldateien benötigen dann keine Internetverbindung. Der PDF-Druckdialog wird vom Betriebssystem bereitgestellt.
 
 Die App startet direkt aus dem Cache, auch wenn eine Verbindung nur hängt. Neue Versionen werden vollständig im Hintergrund zwischengespeichert und beim nächsten Aktivieren übernommen. Bei jeder Veröffentlichung geänderter App-Dateien muss die Versionsnummer in sw.js erhöht werden. Cache und lokale Angaben dürfen nicht in den Website-Einstellungen gelöscht werden, wenn sie offline erhalten bleiben sollen.
 
@@ -53,9 +53,9 @@ Mit hinterlegtem Logo erscheint beim App-Start und nach dem Anlegen eines neuen 
 
 ## Aufnahme und Übergabe
 
-Der bei der Einrichtung gewählte Praxiscode öffnet die Aufnahme. Die App führt jeweils einen lokalen Fall. Bei einer anderen Person zuerst „Fallmanagement“ öffnen, den bisherigen Fall bei Bedarf als JSON sichern und „Neuen Fall beginnen“ wählen. Stammdatenänderungen in einem laufenden Fall behalten die Antworten und Befunde bei.
+Der bei der Einrichtung gewählte Praxiscode öffnet die Aufnahme. Die App führt jeweils einen lokalen Fall. Bei einer anderen Person zuerst „Fallmanagement“ öffnen, den bisherigen Fall bei Bedarf als DCTMD-Datei sichern und „Neuen Fall beginnen“ wählen. Stammdatenänderungen in einem laufenden Fall behalten die Antworten und Befunde bei.
 
-1. Unter „Fragebögen auswählen“ markiert das Personal mindestens eines der drei Module Screening, FUA und Achse II. Alle sieben Kombinationen sind möglich. Eine spätere Änderung bewahrt die Eingaben im Fall und im JSON-Export. Die Auswertung zeigt nur die gewählten Module und Bögen.
+1. Unter „Fragebögen auswählen“ markiert das Personal mindestens eines der drei Module Screening, FUA und Achse II. Alle sieben Kombinationen sind möglich. Eine spätere Änderung bewahrt die Eingaben im Fall und im DCTMD-Export. Die Auswertung zeigt nur die gewählten Module und Bögen.
 2. Das Personal erfasst Nachname, Vorname, Geburtsdatum und Aufnahmedatum. Geburtsort und Geschlecht sind optional. Das Aufnahmedatum ist mit dem lokalen Tagesdatum vorbelegt.
 3. „Patient anlegen“ speichert die Aufnahme und zeigt die Kontrollansicht. Namen und Geburtsdatum abgleichen. Erst nach „An Patient übergeben“ das Gerät weitergeben.
 4. Im Patiententeil sind ausschließlich die freigegebenen Fragen und die eigenen Antworten zugänglich. Ein Neuladen setzt einen laufenden Patientenbogen fort. Über das Seitenmenü kann das Team die Eingabe mit dem Code unterbrechen.
@@ -99,9 +99,11 @@ Bei Bedarf ergänzt der Untersucher die Seitenzuordnung früherer oder intermitt
 
 ## Werkzeuge
 
-Im freigeschalteten Praxisbereich öffnet das Seitenmenü unter „Werkzeuge“ zwei lokale Auswertungen. Nach der Dateiauswahl wird der Praxiscode einmal für die Auswahl abgefragt. Für verschlüsselte Dateien muss der Code beim Export derselbe gewesen sein. Der laufende Fall bleibt unverändert. „Andere Dateien“ und das Schließen des Fensters verwerfen die eingelesenen Daten und die Textänderungen.
+Im freigeschalteten Praxisbereich öffnet das Seitenmenü unter „Werkzeuge“ vier lokale Werkzeuge. Nach der Dateiauswahl wird der Praxiscode einmal für die Auswahl abgefragt. Für verschlüsselte Dateien muss der Code beim Export derselbe gewesen sein. Der laufende Fall bleibt unverändert. „Andere Dateien“ und das Schließen des Fensters verwerfen die eingelesenen Daten und die Textänderungen.
 
-**Eintrag generieren** öffnet eine Fall-JSON. Der Text enthält je nach Modulauswahl Datum, Untersucher, ausgewählte Symptome, Funktionsmaße, vom Behandler gewählte Diagnosen und berechenbare Scores. Unbestätigte Diagnosevorschläge werden ausgelassen. Name und Geburtsdatum stehen zur Kontrolle über dem Textfeld. Sie werden nicht automatisch mitkopiert. Den Text vor der Übernahme in die Patientenakte prüfen und nach Bedarf bearbeiten. Wenn der Browser die Zwischenablage sperrt, wird der Text für manuelles Kopieren markiert.
+**Eintrag generieren** öffnet eine Falldatei. Der Text enthält je nach Modulauswahl Datum, Untersucher, ausgewählte Symptome, Funktionsmaße, vom Behandler gewählte Diagnosen und berechenbare Scores. Unbestätigte Diagnosevorschläge werden ausgelassen. Name und Geburtsdatum stehen zur Kontrolle über dem Textfeld. Sie werden nicht automatisch mitkopiert. Den Text vor der Übernahme in die Patientenakte prüfen und nach Bedarf bearbeiten. Wenn der Browser die Zwischenablage sperrt, wird der Text für manuelles Kopieren markiert.
+
+**Arztbrief** erstellt in der Systemsprache einen bearbeitbaren Volltext aus einer Falldatei. Name und Geburtsdatum erscheinen im Brief. Die Auswertung berücksichtigt die gewählten Module sowie die dokumentierte Diagnoseauswahl. Automatische Diagnosevorschläge werden nicht als Diagnosen übernommen. Text und Empfänger vor Verwendung prüfen. „Brief kopieren“ und „Arztbrief · PDF“ verwenden den aktuell bearbeiteten Text. Der PDF-Druck übernimmt ein hinterlegtes Praxislogo.
 
 **Verlaufskontrolle** vergleicht mindestens zwei Dateien mit übereinstimmendem Vor- und Nachnamen und Geburtsdatum. Die Zuordnung vor Verwendung prüfen. Für FUA zählt das Untersuchungsdatum, ersatzweise und für alle anderen Module das Aufnahmedatum. Termine am selben Tag stehen in Auswahlreihenfolge. Identische Vergleichsdaten am selben Tag werden als mögliche Dubletten abgewiesen.
 
@@ -109,20 +111,31 @@ Im freigeschalteten Praxisbereich öffnet das Seitenmenü unter „Werkzeuge“ 
 
 „Verlaufsbericht · PDF“ öffnet den Druckdialog für die ausgewählte Kurve, die Messgrößenübersicht und die Einzelwerte. Dort „Als PDF sichern“ bzw. „Als PDF speichern“ wählen. Der Bericht enthält personenbezogene Angaben.
 
+### Scientific Summary
+
+Eine oder mehrere Falldateien derselben oder verschiedener Personen auswählen. „CSV herunterladen“ speichert eine UTF-8-Datei mit BOM, Semikolon als Trennzeichen, Dezimalkomma und einer Kopfzeile mit sprachunabhängigen Variablennamen. Jede Datei ergibt eine Zeile in Auswahlreihenfolge, auch bei Duplikaten. „Kodierte Einzelantworten und Befunde ergänzen“ fügt zusätzliche Spalten für die erfassten strukturierten Angaben hinzu. Die Vorschau zeigt nur einen Ausschnitt. Bei einem Lesefehler erfolgt kein unvollständiger Export.
+
+- `subject_id` gruppiert gleiche Vornamen, Nachnamen und Geburtsdaten innerhalb einer Auswahl. Die Kennung kann sich beim nächsten Export ändern. Unvollständige Identitäten erhalten jeweils eine eigene Kennung. Gleiche Stammdaten verschiedener Personen können zusammenfallen.
+- `source_index` zählt ab 1. `visit_date` enthält das Datum im Format JJJJ-MM-TT, `age_years` das Alter an diesem Tag, `sex` den erfassten Code. `screening`, `fua`, `axis_ii` und `*_selected` kennzeichnen die gewählten Module und Bögen.
+- Fehlende oder nicht berechenbare Werte bleiben leer. 0 ist ein Messwert. Millimeterangaben enden auf `_mm`. Die PSS-Teilsummen mit `_raw` sind Rohwerte. `dx_*` enthält die Behandlerauswahl, `suggested_*` die automatischen Vorschläge. Mehrere Codes sind durch | getrennt. `item_*` enthält numerische oder kodierte Antworten der gewählten Module.
+- Namen, Geburtsdaten, Dateinamen, Freitexte, Logos und Zeichnungen werden nicht übernommen. Die CSV enthält unverschlüsselte Gesundheitsdaten, Alter und Termine und ist vertraulich zu behandeln.
+
 ## Berichte und Fallexport
 
 - **CMD-Kurzbericht · PDF** enthält die Zusammenfassung und die zweite Übersichtsseite ohne Antwortprotokoll. Bei FUA erscheinen die markierten Flussdiagramme mit automatischen Vorschlägen für rechts und links auf Seite 2. Die Behandlerauswahl steht auf Seite 1. Bei fehlender Auswahl sind Vorschläge gekennzeichnet. Das Radarprofil erscheint bei gemeinsam ausgewählten GCPS und PHQ-4. Ohne FUA und ohne Radarprofil genügt eine Seite, gegebenenfalls mit Schmerzzeichnung.
 - **Ausführlicher Bericht · PDF** ergänzt die Übersichtsseiten um Stammdaten und alle Antworten und Befunde der ausgewählten Module. Verdeckte Folgeantworten sind gekennzeichnet.
-- **Fall speichern · JSON** exportiert den vollständigen Fall einschließlich der Schmerzzeichnung und früherer Angaben zu abgewählten Modulen und Bögen. Die Auswahl der Achse-II-Bögen wird mitgespeichert. Der Praxiscode, sein Prüfwert und das Praxislogo gehören zu den Geräteeinstellungen und sind in der Datei nicht enthalten.
+- **Fall speichern · DCTMD** exportiert den vollständigen Fall einschließlich der Schmerzzeichnung und früherer Angaben zu abgewählten Modulen und Bögen. Die Auswahl der Achse-II-Bögen wird mitgespeichert. Der Praxiscode, sein Prüfwert und das Praxislogo gehören zu den Geräteeinstellungen und sind in der Datei nicht enthalten.
 
-Die JSON-Datei trägt die Initialen von Vorname und Nachname, etwa `FM.json`. Ohne verwertbare Buchstaben lautet der Ersatzname `Fall.json`. Bei gleichen Initialen vor dem Speichern auf mögliche Dateikonflikte achten.
+Die DCTMD-Datei trägt die Initialen von Vorname und Nachname, etwa `FM.dctmd`. Ohne verwertbare Buchstaben lautet der Ersatzname `Fall.dctmd`. Bei gleichen Initialen vor dem Speichern auf mögliche Dateikonflikte achten.
+
+Die Endung `.dctmd` kennzeichnet die weiterhin als DCTMD-Datei gespeicherten Fälle. Ältere `.json`-Dateien bleiben in der Fallverwaltung und allen Werkzeugen lesbar. Die installierte App registriert `.dctmd` über den [Dateihandler im Web-App-Manifest](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/file_handlers). Das Öffnen aus dem Dateimanager hängt von Browser und Betriebssystem ab. Alternativ die Datei unter „Fallmanagement“ öffnen.
 
 Ab Dateiversion 4 werden Vorname, Nachname und Geburtsdatum gemeinsam mit AES-256-GCM verschlüsselt. Jeder Export erhält einen neuen Salt und Initialisierungsvektor. Der Schlüssel wird aus dem Praxiscode mit PBKDF2-HMAC-SHA-256 und 600.000 Iterationen abgeleitet. Die übrigen Daten sind lesbar und in die Integritätsprüfung einbezogen. Manuelle Änderungen können den Import verhindern. Zum Laden muss derselbe Praxiscode eingerichtet sein. Ältere Klartextdateien lassen sich weiter einlesen. Erst ein neuer Export schützt die drei Felder in der neuen Datei.
 
 ### Einen Fall speichern und wieder laden
 
-1. In der Auswertung oder unter „Fallmanagement“ auf „Fall speichern“ tippen. Den Praxiscode eingeben und anschließend „JSON-Datei herunterladen“ wählen. Vor dem Wechsel zu einem neuen Fall prüfen, ob der Browser den Download abgeschlossen hat. Je nach Browsereinstellung landet die Datei in den Downloads oder im gewählten Ordner.
-2. Unter „Fallmanagement“ auf „Fall laden“ tippen und die gespeicherte JSON-Datei auswählen. Danach den Praxiscode eingeben.
+1. In der Auswertung oder unter „Fallmanagement“ auf „Fall speichern“ tippen. Den Praxiscode eingeben und anschließend „DCTMD-Datei herunterladen“ wählen. Vor dem Wechsel zu einem neuen Fall prüfen, ob der Browser den Download abgeschlossen hat. Je nach Browsereinstellung landet die Datei in den Downloads oder im gewählten Ordner.
+2. Unter „Fallmanagement“ auf „Fall laden“ tippen und die gespeicherte Falldatei auswählen. Danach den Praxiscode eingeben.
 3. Name und Geburtsdatum in der Vorschau prüfen. „Fall übernehmen“ ersetzt den lokalen Fall und öffnet die Aufnahme zur Kontrolle. Die Quelldatei bleibt erhalten. Bei Abbruch oder einem Fehler bleibt der bisherige Fall geöffnet.
 
 Der Kopf der Übersichtsseiten und des Antwortprotokolls nennt die gewählten Module mit dem Status „offen“, „teilweise“ oder „ausgefüllt“. Darunter stehen die Fragebögen, zu denen Antworten vorliegen. Grundlage sind die eingeblendeten Felder des jeweiligen Moduls einschließlich der gemeinsamen Fragen. Die Schmerzzeichnung zählt nicht als Pflichtangabe. Der Status beschreibt den Eingabestand und ist keine klinische Freigabe.
@@ -136,6 +149,6 @@ Die automatischen Prüfungen laufen ab dem Projektordner mit `node tests/verify.
 
 GitHub Pages stellt ausschließlich die App-Dateien bereit. Patienteneingaben und Praxislogo werden im lokalen Browserspeicher abgelegt und von der Anwendung nicht an GitHub gesendet.
 
-Beim Wechsel von einer lokalen Datei, einer bisherigen lokalen Adresse oder einer anderen Domain zur GitHub-Pages-Adresse wird ein anderer Speicherbereich verwendet. Bestehende Fälle vorher als JSON exportieren und an der neuen Adresse importieren. Dort Praxiscode und Logo neu einrichten. Löschen der Website-Daten entfernt auch den lokalen Fall, den Codeprüfwert und das Logo.
+Beim Wechsel von einer lokalen Datei, einer bisherigen lokalen Adresse oder einer anderen Domain zur GitHub-Pages-Adresse wird ein anderer Speicherbereich verwendet. Bestehende Fälle vorher als DCTMD-Datei exportieren und an der neuen Adresse importieren. Dort Praxiscode und Logo neu einrichten. Löschen der Website-Daten entfernt auch den lokalen Fall, den Codeprüfwert und das Logo.
 
-Der vierstellige Praxiscode hat nur 10.000 mögliche Werte. Bei Zugriff auf die JSON-Datei können diese offline durchprobiert werden. Die Datei enthält weiterhin Gesundheitsdaten und möglicherweise identifizierende Freitexte. Auch der lokale Fall im Browser und die PDF-Berichte bleiben unverschlüsselt. Geräte und Exporte entsprechend schützen. Medizinische Auswertungen und Diagnosen sind fachlich zu prüfen.
+Der vierstellige Praxiscode hat nur 10.000 mögliche Werte. Bei Zugriff auf die Falldatei können diese offline durchprobiert werden. Die Datei enthält weiterhin Gesundheitsdaten und möglicherweise identifizierende Freitexte. Auch der lokale Fall im Browser und die PDF-Berichte bleiben unverschlüsselt. Geräte und Exporte entsprechend schützen. Medizinische Auswertungen und Diagnosen sind fachlich zu prüfen.

@@ -100,3 +100,16 @@
  #caseTools.tools-wide .tools-head{padding-block:18px 12px}
  #trendMetric{height:44px}
 }
+.tools-bar{flex-wrap:wrap}
+.tools-bar [data-tool=back]{margin-inline-end:auto}
+.science-actions,.science-actions label{display:flex;align-items:center;gap:12px}
+.science-actions{flex-wrap:wrap;justify-content:space-between;margin:20px 0}
+.science-actions label{font-size:15px;line-height:1.4;margin:0;cursor:pointer}
+#includeItems{appearance:auto;width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:#2454bc}
+#scienceDownload{text-decoration:none;cursor:pointer}
+.letter-print .practice-logo{display:block;margin:0 0 10mm auto}
+.letter-print div{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:11pt;orphans:3;widows:3}
+@media screen and (max-width:640px){
+ .science-actions .button{width:100%}
+ .tools-bar:has(>button:nth-child(3)) [data-tool=back]{flex-basis:100%}
+}

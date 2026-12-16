@@ -574,7 +574,7 @@
     return `<div class="dossier-actions">
       <button class="button primary" type="button" data-action="print" data-report="short">CMD-Kurzbericht · PDF</button>
       <button class="button" type="button" data-action="print" data-report="full">Ausführlicher Bericht · PDF</button>
-      <button class="button" type="button" data-action="export-json">Fall speichern · JSON</button></div>
+      <button class="button" type="button" data-action="export-json">Fall speichern · DCTMD</button></div>
       <div class="abstract-print-frame"><section class="dossier-sheet summary-sheet abstract-sheet">${reportHeader('Untersuchungsergebnisse',status)}
       ${attention()}${has('screen')&&!screeningActive()?reportRow('Screening · Einstiegsfrage zu Schmerzen',displayYes('screenPain')):''}
       ${findings}${scores}${withRadar?'':subscaleNotes(s)}
@@ -973,7 +973,7 @@
     }catch{toast('Lokaler Speicher ist nicht verfügbar.');return;}
     const setup=record===null,legacy=setup&&existingCase;
     codeRequest={record,legacy,action,file};
-    document.querySelector('#codeTitle').textContent=setup?'Praxiscode festlegen':action==='tools'?'Werkzeuge':action==='languages'?'Sprachen':action==='export'?'Fall speichern':action==='import'?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
+    document.querySelector('#codeTitle').textContent=setup?'Praxiscode festlegen':action==='tools'?'Werkzeuge':action==='languages'?'Sprachen':action==='export'?'Fall speichern':['import','launch'].includes(action)?'Fall laden':action==='reset'?'Neuen Fall beginnen':'Praxisbereich öffnen';
     document.querySelector('#codeHint').textContent=setup?'Wählen Sie vier Ziffern für den Praxisbereich. Der Code gilt auf diesem Gerät für alle Fälle.':'Bitte geben Sie Ihren vierstelligen Praxiscode ein.';
     document.querySelector('#previousCode').hidden=oldCode.disabled=!legacy;
     document.querySelector('#repeatCode').hidden=codeConfirm.disabled=!setup;
@@ -1016,6 +1016,14 @@
     if(action==='languages')return editLanguages();
     if(action==='export')return exportJson(code);
     if(action==='import')return importJson(request.file,code);
+    if(action==='launch'){
+      if(versionCheck.locked||['patient','returned'].includes(state.stage))return;
+      unlocked=true;
+      render();
+      if(reportNotice.open){launchFiles.unshift(request.file);return;}
+      caseMenu.showModal();
+      return importJson(request.file,code);
+    }
     if(action==='tools')return tools.read(request.file,code);
     if(action==='reset'){reset();return;}
     unlocked=true;
@@ -1102,6 +1110,25 @@
   }
   // Die Dateiaktion benötigt nach der asynchronen Codeprüfung einen echten Klick.
   const importFile=document.querySelector('#importFile');
+  // Keep the handle only. File contents are read after the practice code is verified.
+  const launchFiles=[];
+  function offerLaunchFile(){
+    if(!launchFiles.length||versionCheck.locked||['patient','returned'].includes(state.stage)
+      ||document.querySelectorAll('dialog[open]').length)return;
+    openPasscode('launch',launchFiles.shift());
+  }
+  if(window.launchQueue?.setConsumer){
+    document.addEventListener('close',offerLaunchFile,true);
+    window.launchQueue.setConsumer(({files})=>{
+      if(versionCheck.locked)return;
+      for(const handle of files||[]){
+        if(handle.kind==='file'&&/\.dctmd$/i.test(handle.name)){
+          launchFiles.push({name:handle.name,text:async()=> (await handle.getFile()).text()});
+        }
+      }
+      offerLaunchFile();
+    });
+  }
   const fileDialog=document.querySelector('#caseFileDialog');
   const fileMessage=document.querySelector('#caseFileMessage');
   const fileName=document.querySelector('#caseFileName');
@@ -1146,7 +1173,7 @@
       const data=JSON.stringify(await caseFileCrypto.seal(state,code),null,2);
       if(transfer!==job||!fileDialog.open||state!==job.source||!practice())return;
       fileMessage.textContent='Name und Geburtsdatum sind mit dem Praxiscode verschlüsselt. Alle weiteren Angaben sind lesbar. Bitte den Code für den Import aufbewahren.';
-      job.url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+      job.url=URL.createObjectURL(new Blob([data],{type:'application/vnd.dctmd+json'}));
       fileDownload.href=job.url;
       fileDownload.download=name;
       fileDownload.hidden=false;
@@ -1396,6 +1423,7 @@
     showSplash();
   }
   function suspend(){
+    launchFiles.length=0;
     tools.close();
     unlocked=false;
     editingLanguages=false;
