@@ -61,8 +61,9 @@ html[data-update-required] body{margin:0;padding:0;background:white}
 html[data-update-required] #updateNotice{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:24px;box-sizing:border-box;font-size:20px;text-align:center;color:#233b5b;outline:0}
 
 
-.section-nav{border-block:1px solid #dce4ef;margin-bottom:12px}
-.nav-group+ .nav-group{border-top:1px solid #dce4ef}
+.section-nav{border-block:1px solid #dce4ef;margin-bottom:20px;padding-block:6px}
+.nav-group+.nav-group{border-top:1px solid #dce4ef;margin-top:6px;padding-top:6px}
+.workflow .practice-actions{margin-bottom:20px;display:grid;gap:6px}
 .nav-group summary{display:flex;align-items:center;gap:12px;padding:15px 12px;cursor:pointer;list-style:none;font-weight:600;font-size:17px;color:#203553}
 .nav-group summary::-webkit-details-marker{display:none}
 .nav-group summary span{flex:1}

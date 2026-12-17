@@ -57,7 +57,7 @@ function createCaseTools({practice,openPasscode,parseCase,currentValues,reportNo
     const {files,mode,source}=request;
     if(mode==='saveTimeline')return editor.save(source,code);
     if(mode==='handouts'&&!result){
-      job={ready:handouts.prepare(currentValues(),diagnosisLabels)};
+      job={ready:{...handouts.prepare(currentValues(),diagnosisLabels),logo:brandImage()}};
       reportNotice.showModal();reportNotice.scrollTop=0;
       return;
     }
@@ -311,7 +311,7 @@ function createCaseTools({practice,openPasscode,parseCase,currentValues,reportNo
     const area=output.querySelector('textarea');
     if(letter&&!area.value.trim()){area.focus();return;}
     const leaflet=result.mode==='handouts';
-    const contents=leaflet?handouts.print(output,result,brandImage()):letter?`<article class="letter-print">${brandImage()}<div>${esc(area.value)}</div></article>`:report();
+    const contents=leaflet?handouts.print(output,result):letter?`<article class="letter-print">${brandImage()}<div>${esc(area.value)}</div></article>`:report();
     if(!contents)return;
     frame?.remove();
     const sheet=frame=document.createElement('iframe');

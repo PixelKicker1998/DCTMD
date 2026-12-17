@@ -173,42 +173,79 @@
  .leaf-actions button{font-size:14px}
  #timelinePicker{padding:12px 16px 18px}
 }
-.leaf{font:11.5pt/1.44 system-ui;color:#192f4a}
+
+.leaf-config:has(fieldset:not([hidden])){grid-column:1/-1}
+.leaf-config .leaf-choice{height:100%;box-sizing:border-box}
+.leaf-config:has(fieldset:not([hidden])) .leaf-choice{height:auto;border-radius:10px 10px 0 0}
+.leaf-config fieldset{margin:0;padding:14px;min-width:0;border:1px solid #88a7e2;border-top:0;border-radius:0 0 10px 10px}
+.leaf-config legend{padding:0;font-size:16px;font-weight:600;float:left;width:100%;color:#214778}
+.leaf-config fieldset p{clear:both;font-size:14px;color:#516077;line-height:1.45;margin:0;padding:4px 0 12px}
+.leaf-config fieldset>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.leaf-config fieldset label{display:flex;gap:8px;align-items:flex-start;padding:12px;border:1px solid #d6deea;border-radius:9px;cursor:pointer;margin:0;line-height:1.4;font-size:15px}
+.leaf-config fieldset label:has(:checked){border-color:#61a89a;background:#f1faf8}
+.leaf-config fieldset label:has(:disabled){background:#f3f5f7;color:#627181;cursor:not-allowed}
+.leaf-config fieldset input{appearance:auto;position:static;opacity:1;flex:none;width:18px;height:18px;min-height:0;margin:2px 0 0;accent-color:#136f67}
+.leaf-config fieldset small{display:block;color:#465974;font-size:14px;line-height:1.5;margin-top:5px}
+.leaf-config .leaf-art{float:right;width:60px;height:60px;margin:0 0 4px 8px}
+@media(max-width:820px){
+ .leaf-config fieldset>div{grid-template-columns:1fr}
+ .leaf-config .leaf-art{float:right;margin:0 0 4px 6px}
+ .leaf-config fieldset{padding:10px}
+}
+.leaf{font:11.5pt/1.42 system-ui;color:#192f4a}
 .leaf+.leaf{break-before:page;page-break-before:always}
-.leaf header{font-size:10pt;letter-spacing:.08em;font-weight:650;color:#2457ab;text-transform:uppercase;padding:0 0 3mm;border-bottom:1.5pt solid #285bb7;min-height:8mm}
-.leaf header .practice-logo{max-height:11mm;max-width:48mm;object-fit:contain}
-.leaf h1{font-size:25pt;line-height:1.12;letter-spacing:-.03em;color:#142e51;margin:6mm 0 3mm}
-.leaf h2{font-size:14pt;color:#1b508f;margin:5mm 0 1.5mm;line-height:1.22}
+.leaf header{display:flex;align-items:center;justify-content:space-between;gap:5mm;padding-bottom:3mm;border-bottom:1.4pt solid #285bb7;margin-bottom:4mm}
+.leaf header span{font-size:8pt;letter-spacing:.1em;color:#2457ab;text-transform:uppercase;font-weight:700}
+.leaf header .practice-logo{display:block;flex:none;width:40mm;height:15mm;object-fit:contain;object-position:right center}
+.leaf header h1{font-size:21pt;line-height:1.12;letter-spacing:-.03em;color:#142e51;margin:1mm 0 0}
+.leaf h2{font-size:13pt;color:#1b508f;margin:0 0 1.3mm;line-height:1.22}
 .leaf p{margin:0}
-.leaf .leaf-lead{font-size:12pt;margin:3mm 0 5mm}
+.leaf .leaf-lead{font-size:11.5pt;margin:3mm 0 4mm}
 .leaf-dx{color:#176965;font-weight:600}
-.leaf figure{margin:0 0 5mm;background:#f1f6fc;padding:3mm 4mm;border-radius:4mm;break-inside:avoid}
+.leaf figure{margin:0 0 4mm;background:#f1f6fc;padding:3mm 4mm;border-radius:4mm;break-inside:avoid}
 .leaf-figure{display:block;width:100%;height:auto}
 .leaf-figure text{font:600 16px system-ui;stroke:none;fill:#214c7c}
 .leaf figcaption{font-size:9.5pt;color:#375472;line-height:1.4;border-top:1px solid #c9daec;padding-top:2mm}
-.leaf aside{margin:6mm 0 4mm;padding:3mm 4mm;background:#fff5e9;border-left:3px solid #d47735;color:#583420;font-size:10pt;break-inside:avoid}
+.leaf aside{margin:5mm 0 3mm;padding:2.5mm 4mm;background:#fff5e9;border-left:3px solid #d47735;color:#583420;font-size:10pt;break-inside:avoid}
 .leaf aside b{display:block;margin-bottom:1mm}
-.leaf footer{border-top:1px solid #c9daec;padding:3mm 0 0;display:flex;justify-content:space-between;align-items:baseline;color:#435b75;font-size:8pt;gap:4mm}
+.leaf footer{border-top:1px solid #c9daec;padding:2mm 0 0;display:flex;justify-content:space-between;align-items:baseline;color:#435b75;font-size:8pt;gap:4mm}
 .leaf footer a{color:inherit;text-decoration:none}
 .leaf footer b{white-space:nowrap}
-.leaf-step{border-top:1px solid #ccdcef;display:flex;gap:4mm;padding:3.5mm 0;break-inside:avoid;font-size:11pt}
-.leaf-step>span{display:block;flex:none;text-align:center;background:#e6f4f3;color:#0c6767;width:9mm;height:9mm;font-weight:650;line-height:9mm;border-radius:50%}
-.leaf-step h2{font-size:13pt;margin:0 0 1mm}
-.leaf-notes{font-size:10pt;font-weight:600;border-bottom:1px solid #9cadc1;padding:2mm 0 9mm}
-
+.leaf-detail,.leaf-drill{display:flex;align-items:center;gap:4mm}
+.leaf>.leaf-detail{padding:3mm 0}
+.leaf-art{width:20mm;height:20mm;flex:none}
+.leaf-step{border-top:1px solid #ccdcef;padding:3mm 0;break-inside:avoid;font-size:11pt}
+.leaf-step h2 span{color:#17746e}
+.leaf-drill{border-top:1px dashed #c7d8e6;margin-top:3mm;padding:3mm 0 0}
+.leaf-drill .leaf-art{width:31mm;height:31mm}
+.leaf-drill h3,#toolsResult .leaf-preview .leaf-drill h3{margin:0 0 1.2mm;font-weight:650;font-size:12pt;color:#176965}
+.leaf-drill ol{margin:0;padding-left:5.5mm}
+.leaf-drill li{margin-top:1mm}
+.leaf-drill li::marker{font-weight:600;color:#176965}
+.leaf:has([data-compact-drills]) :is(.leaf-notes,.leaf-lead){display:none}
+.leaf:has([data-compact-drills]) .leaf-drill{margin-top:2mm;padding-top:2mm;font-size:10.5pt;line-height:1.32}
+.leaf:has([data-compact-drills]) .leaf-drill li{margin-top:.6mm}
+.leaf:has([data-compact-drills]) .leaf-drill .leaf-art{width:26mm;height:26mm}
+.leaf p.leaf-drug{background:#edf5fc;border-left:2pt solid #4680bd;margin-top:2.5mm;padding:2.5mm 3mm;font-size:10.5pt}
+.leaf-drug b{color:#154580}
+.leaf-notes{font-size:10pt;font-weight:600;border-bottom:1px solid #9cadc1;padding:2mm 0 8mm}
 
 .leaf-preview{margin:16px 0;border-top:1px solid #d6deea}
 .leaf-preview summary{cursor:pointer;color:#1943b6;padding:14px 0;font-weight:600}
 .leaf-preview>div{background:#edf1f8;padding:14px}
 .leaf-preview .leaf{max-width:740px;background:white;padding:28px;margin:auto;box-shadow:0 2px 6px #1631601a}
 .leaf-preview .leaf+.leaf{margin-top:16px}
-.leaf-preview header{display:block;color:#2457ab}
 .leaf-preview a{pointer-events:none}
 #toolsResult .leaf-preview h1{font-size:clamp(22px,3vw,32px);line-height:1.2}
 #toolsResult .leaf-preview h2{font-size:18px}
 #toolsResult .leaf-preview p{font-size:16px;line-height:1.5;color:inherit}
 @media(max-width:670px){
  .leaf-preview>div{padding:0}
+ .leaf-preview .leaf header{gap:6px;flex-wrap:wrap}
+ .leaf-preview .leaf header .practice-logo{height:35px;width:95px;object-position:left center}
+ .leaf-preview .leaf-detail,.leaf-preview .leaf-drill{display:block}
+ .leaf-preview .leaf-art{width:56px;height:56px;margin:0 0 8px}
+ .leaf-preview .leaf-drill .leaf-art{width:86px;height:86px}
  .leaf-preview .leaf{padding:14px;overflow-wrap:anywhere}
  .leaf-preview .leaf figure{margin-inline:0;padding:8px}
  .leaf-preview .leaf footer{flex-wrap:wrap}
