@@ -78,3 +78,27 @@ html[data-update-required] #updateNotice{display:grid;place-items:center;min-hei
 .nav-group small{padding:0 12px 8px;color:#53657c}
 .nav-group .menu-action[data-action="resume-patient"]{border:1px solid #c5d5ef;border-radius:9px}
 
+
+/* Default to the license screen before the first script runs. The update lock takes priority. */
+#licenseScreen{display:none}
+html[data-license-required] body>:not(#licenseScreen):not(#updateNotice){display:none!important}
+html[data-license-required]:not([data-update-required]) #licenseScreen{
+ display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:#f2f6fc;padding:22px;box-sizing:border-box
+}
+.license-card{box-sizing:border-box;width:min(100%,436px);padding:clamp(22px,6vw,36px);background:white;border:1px solid #dce5f2;box-shadow:0 12px 48px #233c6910;border-radius:20px;text-align:start;color:#1b304d}
+.license-brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:650;letter-spacing:-.03em}
+.license-brand img{border-radius:11px}
+.license-card h1{font-size:clamp(24px,6vw,29px);line-height:1.16;letter-spacing:-.03em;margin:28px 0 12px;color:#142c4f}
+.license-card p{color:#425775;line-height:1.5;margin:0 0 22px;font-size:16px}
+.license-picker{min-height:50px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:600;background:#1943b6;border-radius:11px;color:white;cursor:pointer;margin:0}
+.license-picker svg{width:20px;height:20px}
+.license-picker:hover{background:#123995}
+.license-picker:has(:disabled){opacity:.6}
+.license-format{text-align:center;color:#5a6c85;font:13px/1.5 ui-monospace,monospace;margin:8px 0 20px}
+.license-card small{display:block;color:#546781;line-height:1.5;font-size:14px;padding-top:16px;border-top:1px solid #e1e9f4}
+#licenseMessage:empty,#renewMessage:empty{display:none}
+#licenseMessage,#renewMessage{font-size:14px;color:#84480e;line-height:1.45;background:#fff3e0;border-radius:8px;padding:12px;margin:0 0 16px}
+#renewPicker{display:flex;align-items:center;font-size:14px;min-height:42px;width:max-content;max-width:100%;margin:0;color:#1943b6;cursor:pointer}
+#licenseSettings{margin-bottom:10px}
+@media print{html[data-license-required] #licenseScreen{display:none!important}}
+

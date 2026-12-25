@@ -1,6 +1,8 @@
 // Deutsche Originaltexte → English, Español, Français, Українська, العربية.
 // Arbeitsübersetzungen. Keine validierten Instrumentenfassungen.
 const translations = {
+  "Lizenz gültig bis": ["License valid until", "Licencia válida hasta", "Licence valable jusqu’au", "Ліцензія дійсна до", "الترخيص صالح حتى"],
+  "Lizenz erneuern": ["Renew license", "Renovar licencia", "Renouveler la licence", "Оновити ліцензію", "تجديد الترخيص"],
   "Fragebogen": ["Questionnaire", "Cuestionario", "Questionnaire", "Анкета", "الاستبيان"],
   "Bitte zuerst den Patienten anlegen.": ["Please create the patient record first.", "Primero cree la ficha del paciente.", "Créez d’abord le dossier patient.", "Спочатку створіть картку пацієнта.", "يرجى إنشاء ملف المريض أولاً."],
   "FUA ist nicht ausgewählt.": ["FUA is not selected.", "FUA no está seleccionado.", "FUA n’est pas sélectionné.", "FUA не вибрано.", "لم يتم تحديد FUA."],
@@ -758,12 +760,6 @@ const translations = {
   "Fall übernehmen": ["Use this case", "Usar este caso", "Utiliser ce dossier", "Відкрити цю справу", "اعتماد الحالة"],
   "DCTMD startet": ["Starting DCTMD", "Iniciando DCTMD", "Démarrage de DCTMD", "Запуск DCTMD", "بدء DCTMD"],
   "Praxislogo": ["Practice logo", "Logo de la clínica", "Logo du cabinet", "Логотип клініки", "شعار العيادة"],
-  "Ihr Praxislogo": ["Your practice logo", "Logo de su clínica", "Votre logo", "Логотип вашої клініки", "شعار عيادتك"],
-  "Auf diesem Gerät ist noch kein Praxislogo hinterlegt. Wählen Sie es einmalig für die App und Ihre PDF-Dossiers aus. Das Logo wird ausschließlich auf diesem Gerät gespeichert.": ["No logo yet. Choose one for the app and PDF reports. It is stored only on this device.", "Elija un logo para la aplicación y los informes PDF. Se guardará solo en este dispositivo.", "Choisissez un logo pour l’application et les rapports PDF. Il restera sur cet appareil uniquement.", "Виберіть логотип для застосунку й звітів PDF. Він зберігатиметься лише на цьому пристрої.", "اختر شعارًا للتطبيق وتقارير PDF. يُحفظ على هذا الجهاز فقط."],
-  "Vorschau des Praxislogos": ["Logo preview", "Vista previa del logo", "Aperçu du logo", "Перегляд логотипа", "معاينة الشعار"],
-  "Logo auswählen": ["Choose logo", "Elegir logo", "Choisir le logo", "Вибрати логотип", "اختيار الشعار"],
-  "PNG, JPEG oder WebP · bis 5 MB": ["PNG, JPEG or WebP · up to 5 MB", "PNG, JPEG o WebP · hasta 5 MB", "PNG, JPEG ou WebP · 5 Mo max.", "PNG, JPEG або WebP · до 5 МБ", "PNG أو JPEG أو WebP حتى ٥ ميغابايت"],
-  "Weiter zur Aufnahme": ["Continue to intake", "Ir a admisión", "Passer à l’admission", "До прийому", "متابعة التسجيل"],
   "Zur Untersuchung": ["Go to exam", "Ir al examen", "Aller à l’examen", "До огляду", "إلى الفحص"],
   "Zur Auswertung": ["Go to results", "Ir a resultados", "Voir les résultats", "До результатів", "إلى النتائج"],
   "Achsen auf 0–100 % normiert.": ["Axes normalised to 0–100%.", "Ejes normalizados a 0–100 %.", "Axes normalisés de 0 à 100 %.", "Осі нормовано до 0–100 %.", "المحاور من ٠ إلى ١٠٠٪."],

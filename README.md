@@ -4,7 +4,7 @@
 
 Die statische App wird über GitHub Pages per HTTPS bereitgestellt und von dieser Adresse als PWA installiert. Ein lokaler Server ist nicht erforderlich.
 
-1. Den Inhalt des Projektordners CMD in ein GitHub-Repository übertragen. Die Struktur beibehalten: .github/workflows/pages.yml liegt im Repository-Hauptverzeichnis, die App-Dateien liegen in dctmd-fragebogen/.
+1. Den App-Ordner und den Pages-Workflow ohne private Schlüssel, Lizenzen oder Falldaten in ein GitHub-Repository übertragen. Die Struktur beibehalten: .github/workflows/pages.yml liegt im Repository-Hauptverzeichnis, die App-Dateien liegen in dctmd-fragebogen/.
 2. Unter Settings → Pages → Build and deployment → Source die Option GitHub Actions wählen.
 3. Auf den Branch main pushen oder den Workflow „Publish questionnaire to GitHub Pages“ unter Actions manuell starten. Bei anderem Hauptbranch dessen Namen im Workflow anpassen.
 4. Nach erfolgreichem Deployment die unter Settings → Pages angezeigte HTTPS-Adresse öffnen.
@@ -37,19 +37,38 @@ Nach 30 Tagen (720 Stunden) ohne erfolgreichen Kontakt zeigt die App ausschließ
 
 Die gespeicherten Falldaten bleiben erhalten. Bei geöffneter Sperransicht wird der Kontakt einmal pro Minute erneut versucht. Sobald die Prüfung erfolgreich ist, startet die Anwendung wieder mit der üblichen Zugangskontrolle. Die Freigabe erfordert Erreichbarkeit, keinen Wechsel der Versionsnummer. Die Prüfung verwendet Gerätezeit und lokalen Browserspeicher. Sie ist kein manipulationssicherer Lizenzdienst.
 
+## Praxislizenz
+
+Die App verlangt auch bei bisherigen Installationen einmalig eine gültige Datei mit der Endung `.dctmdlicense`. Ein vorhandenes einzelnes Logo genügt nicht mehr. Stellen Sie vor dem Ausrollen der neuen Version für jede Praxis eine Lizenz aus und sichern Sie offene Fälle.
+
+### Lizenz ausstellen
+
+1. Öffnen Sie `Lizenzgenerator.html` aus dem Projektstamm direkt als lokale Datei in einem aktuellen Browser. Das Werkzeug arbeitet offline und benötigt keinen Server.
+2. Wählen Sie `Aussteller.dctmdkey` aus dem separaten Ordner `DCTMD-Lizenzverwaltung` in Ihrem Benutzerverzeichnis. Dieser private Schlüssel ist für die gesamte laufende Sitzung verfügbar. Schließen Sie die Seite nach Gebrauch. Bewahren Sie den Schlüssel getrennt vom Projekt auf und legen Sie eine verschlüsselte Sicherung an.
+3. Wählen Sie das Praxislogo als PNG, JPEG oder WebP bis 5 MB. Der Generator speichert das Bild als PNG mit maximal 800 × 400 Pixeln unter Beibehaltung der Proportionen. Wählen Sie einen ersten und letzten gültigen Kalendertag. Voreingestellt ist ein Jahr ab heute.
+4. Über „Lizenzdatei exportieren“ wird die signierte und gegengeprüfte Datei heruntergeladen. Geben Sie ausschließlich die `.dctmdlicense` an die Praxis. Der private Schlüssel darf niemals in ein öffentliches Repository, in die PWA oder auf ein Praxisgerät gelangen. Der Generator benötigt ihn nur zum Ausstellen.
+
+### Aktivierung und Erneuerung
+
+- Wählen Sie auf dem Startbildschirm die erhaltene Lizenz aus. Die App prüft und speichert sie lokal pro Browserprofil und Website. Stellen Sie den Praxiscode beim ersten Start danach wie gewohnt ein. Ein vorhandener Praxiscode bleibt erhalten.
+- Die Lizenz gilt vom Beginn des ersten bis zum Ende des letzten Kalendertages nach lokaler Gerätezeit. Eine beim ersten Import noch nicht gültige Lizenz bleibt bis zum Starttag gesperrt. Die App prüft beim Start, bei der Rückkehr zur App und während des Betriebs. Eine neu eingelesene Lizenz setzt die Zugriffsfreigabe zurück.
+- Im freigeschalteten Praxisbereich stehen unten im Seitenmenü das Ablaufdatum und „Lizenz erneuern“. Eine fehlerhafte, abgelaufene oder erst künftig gültige Ersatzdatei überschreibt keine aktive Lizenz. Nach Ablauf ist die Dateiauswahl wieder direkt auf dem Startbildschirm zugänglich.
+- Die unabhängige 30-Tage-Frist für den Versionsabgleich bleibt bestehen. Hat diese Frist gegriffen, ist zunächst der Kontakt zur Originalseite erforderlich. Die Lizenzprüfung selbst kontaktiert keinen Server.
+- Beim Sperren werden geöffnete Fallansichten und Dialoge geschlossen. Der gespeicherte Fall und der Praxiscode bleiben erhalten. Auch der Export ist bis zur Freigabe gesperrt. Halten Sie deshalb aktuelle Fallkopien außerhalb der App bereit.
+
+### Format und Grenzen
+
+Die UTF-8-JSON-Datei enthält die Formatversion `version`, eine zufällige Lizenzkennung `id`, das Bild `logo` als PNG-Daten-URL, `logoCode` als SHA-256 der PNG-Bytes, die Datumsfelder `validFrom` und `validUntil` im Format JJJJ-MM-TT sowie `periodCode` als SHA-256 über die UTF-8-Zeichenfolge `validFrom/validUntil` mit eingesetzten Datumswerten. Die Signatur `signature` verwendet ECDSA mit P-256 und SHA-256. Die Anwendung enthält nur den öffentlichen Prüfschlüssel. Die Lizenz ist signiert und lesbar. Sie enthält keine Patientenangaben.
+
+Eine Lizenz kann auf mehreren Geräten verwendet werden. Es gibt keine Gerätebindung oder Online-Sperrliste. Die Prüfung in einer rein lokalen Webanwendung kann Änderungen an der Geräteuhr oder am Programm selbst nicht zuverlässig verhindern. Bei Schlüsselverlust muss für neue Lizenzen ein neues Schlüsselpaar eingerichtet und der öffentliche Schlüssel sowohl im Generator als auch in der App aktualisiert werden. Ein Austausch des Prüfschlüssels macht bisherige Lizenzen ungültig. Nach jeder Änderung am eingebetteten Generatorskript muss auch sein CSP-Prüfwert aktualisiert werden.
+
 ## Praxiscode und Praxislogo
 
 Beim ersten Start legt das Praxisteam einen vierstelligen Code fest und wiederholt ihn zur Bestätigung. Auch eine führende Null ist möglich. Wenn bereits ein lokaler Fall aus der bisherigen Version vorliegt, wird zur Umstellung einmalig der bisherige Praxiscode verlangt. Bei einer laufenden Patienteneingabe erfolgt diese Einrichtung erst beim nächsten Zugang zum Praxisbereich.
 
 Der Code gilt für alle Fälle im jeweiligen Browserprofil unter derselben Adresse. Beim Anlegen eines neuen Falls bleibt er erhalten. Die App speichert getrennt vom Fall einen zufälligen Salt und einen Prüfwert mit PBKDF2-HMAC-SHA-256 und 600.000 Iterationen. Der Code lässt sich nicht in der App anzeigen. Bitte für das Praxisteam sicher hinterlegen. Die Prüfung benötigt eine Umgebung mit Web Crypto, etwa die installierte PWA oder die HTTPS-Seite. Sie funktioniert auch offline.
 
-Wenn auf dem Gerät kein gültiges Logo hinterlegt ist, erscheint beim Start die Logoauswahl. Unterstützt werden PNG, JPEG oder WebP bis 5 MB; das Bild wird vor dem lokalen Speichern verkleinert. Das Logo erscheint in der App und im PDF-Dossier.
-
-Es gibt keine Menüoption zum Ändern eines vorhandenen Logos. Sobald ein Logo gespeichert wurde, erscheint die Auswahl bei späteren Starts nicht mehr. Wird die App ohne Logo fortgesetzt, erscheint die Auswahl beim nächsten Start erneut. Ein neuer Patientenfall behält das Logo bei.
-
-Das Logo ist eine lokale Geräteeinstellung und wird nicht auf GitHub hochgeladen oder mit anderen Geräten synchronisiert. Die App-Icons für Home-Bildschirm und Betriebssystem stammen aus dem Manifest; das Praxislogo ist das Branding innerhalb der App und im PDF.
-
-Mit hinterlegtem Logo erscheint beim App-Start und nach dem Anlegen eines neuen Falls ein kurzer Logo-Splash, der automatisch ausblendet. Ohne Logo wird kein leerer Splash angezeigt. Die Einstellung „Bewegung reduzieren“ wird berücksichtigt.
+Das geprüfte Lizenzlogo erscheint beim Start, nach dem Anlegen eines Falls, im Praxisbereich und in den PDF-Berichten und Handreichungen. Ein Logowechsel erfordert eine neue Lizenzdatei. Das App-Icon für den Home-Bildschirm bleibt unverändert.
 
 ## Seitenmenü
 
@@ -186,6 +205,6 @@ Die automatischen Prüfungen laufen ab dem Projektordner mit `node tests/verify.
 
 GitHub Pages stellt ausschließlich die App-Dateien bereit. Patienteneingaben und Praxislogo werden im lokalen Browserspeicher abgelegt und von der Anwendung nicht an GitHub gesendet.
 
-Beim Wechsel von einer lokalen Datei, einer bisherigen lokalen Adresse oder einer anderen Domain zur GitHub-Pages-Adresse wird ein anderer Speicherbereich verwendet. Bestehende Fälle vorher als DCTMD-Datei exportieren und an der neuen Adresse importieren. Dort Praxiscode und Logo neu einrichten. Löschen der Website-Daten entfernt auch den lokalen Fall, den Codeprüfwert und das Logo.
+Beim Wechsel von einer lokalen Datei, einer bisherigen lokalen Adresse oder einer anderen Domain zur GitHub-Pages-Adresse wird ein anderer Speicherbereich verwendet. Bestehende Fälle vorher als DCTMD-Datei exportieren und an der neuen Adresse importieren. Dort die Lizenz erneut einlesen und den Praxiscode einrichten. Löschen der Website-Daten entfernt auch den lokalen Fall, den Codeprüfwert und die Lizenz.
 
 Der vierstellige Praxiscode hat nur 10.000 mögliche Werte. Bei Zugriff auf die Falldatei können diese offline durchprobiert werden. Die Datei enthält weiterhin Gesundheitsdaten und möglicherweise identifizierende Freitexte. Auch der lokale Fall im Browser und die PDF-Berichte bleiben unverschlüsselt. Geräte und Exporte entsprechend schützen. Medizinische Auswertungen und Diagnosen sind fachlich zu prüfen.

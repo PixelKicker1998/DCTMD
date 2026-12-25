@@ -12,10 +12,7 @@
   const drawerToggle = document.querySelector('#workflowToggle');
   let drawerTimer;
   const caseMenu=document.querySelector('#caseMenu');
-  const BRAND_KEY='dctmd-branding-v1';
-  let branding;
-  try { branding=JSON.parse(localStorage.getItem(BRAND_KEY)||'null'); } catch { branding=null; }
-  if(branding?.logo && !/^data:image\/(png|jpeg|webp);base64,/.test(branding.logo)) branding=null;
+  let branding=null;
   function openDrawer() { clearTimeout(drawerTimer); document.querySelectorAll('.nav-group[open]').forEach(group=>group.open=false); if(!drawer.open) drawer.showModal(); drawer.scrollTop=0; requestAnimationFrame(()=>drawer.classList.add('drawer-open')); drawerToggle.setAttribute('aria-expanded','true'); }
   function closeDrawer() { drawer.classList.remove('drawer-open'); drawerToggle.setAttribute('aria-expanded','false'); clearTimeout(drawerTimer); drawerTimer=setTimeout(()=>{drawer.close();drawerToggle.focus({preventScroll:true});},240); }
   function dismissDrawer(){
@@ -664,7 +661,7 @@
       return `<button type="button" class="menu-action" data-goto="${i}">${p.title}<span>${status} ›</span></button>`;
     }).join('')+'<p class="subtle">Auch optionale Angaben zählen als offen.</p>');
   });
-  const practice=()=>unlocked&&['intake','check','clinic','review'].includes(state.stage);
+  const practice=()=>!licenseGate.locked&&unlocked&&['intake','check','clinic','review'].includes(state.stage);
   const noScreen=()=>has('screen')&&state.values.modules.length===1&&v('screenPain')==='0';
   function flow(){
     if(!unlocked&&state.stage!=='patient')return [state.stage==='returned'?returnPage:startPage];
@@ -913,7 +910,7 @@
     render();
   });
   function render({reportAccepted=false}={}){
-    if(versionCheck.locked)return;
+    if(licenseGate.locked)return;
     document.querySelectorAll('iframe[title="Dossier-Druckansicht"]').forEach(frame=>frame.remove());
     const pages=flow(),total=pages.length;
     const index=Math.max(0,Math.min(state.page,total-1)),p=pages[index];
@@ -964,6 +961,7 @@
     app.querySelectorAll('.card').forEach(c=>c.classList.add('m-nolift'));
     document.querySelectorAll('.button,.nav-button,.tool-button').forEach(b=>b.classList.add('btn'));
     i18n.render(patient||state.stage==='returned'?state.patientLanguage:systemLanguage,systemLanguage);
+    document.querySelector('#licenseSettings').hidden=!staff;
     versionCheck.updateFooter();
     if(pending){
       if(!reportNotice.open)reportNotice.showModal();
@@ -1066,7 +1064,7 @@
     if(action==='export')return exportJson(code);
     if(action==='import')return importJson(request.file,code);
     if(action==='launch'){
-      if(versionCheck.locked||['patient','returned'].includes(state.stage))return;
+      if(licenseGate.locked||['patient','returned'].includes(state.stage))return;
       if(/\.dctimeline$/i.test(request.file.name)){
         // A cold launch must not render or unlock a different patient's report behind the timeline.
         if(!practice()){
@@ -1088,7 +1086,7 @@
       move('clinic');
     }else if(state.stage==='patient')move('intake');
     else render();
-    if(setup&&!branding?.logo&&state.stage==='intake')showBranding();
+    if(setup&&state.stage==='intake')showSplash();
   }
   const tools=createCaseTools({
     practice,openPasscode,parseCase,reportNotice,esc,brandImage,moduleNames,diagnosisLabels,dxTitles,
@@ -1169,7 +1167,7 @@
   // Keep the handle only. File contents are read after the practice code is verified.
   const launchFiles=[];
   function offerLaunchFile(){
-    if(!launchFiles.length||versionCheck.locked||['patient','returned'].includes(state.stage)
+    if(!launchFiles.length||licenseGate.locked||['patient','returned'].includes(state.stage)
       ||document.querySelectorAll('dialog[open]').length)return;
     openPasscode('launch',launchFiles.shift());
   }
@@ -1345,7 +1343,7 @@
     if(key==='screenPain'){render();document.getElementById(f.id)?.focus({preventScroll:true});}
   });
   document.addEventListener('click',e=>{
-    if(versionCheck.locked)return;
+    if(licenseGate.locked)return;
     const button=e.target.closest('button');if(!button)return;
     const action=button.dataset.action;
     if(axisDialog.open){
@@ -1387,7 +1385,6 @@
     if(action==='close-languages'){languageDialog.close();return;}
     if(action==='next'){go(1);return;}
     if(action==='back'){go(-1);return;}
-    if(action==='finish-branding'){document.querySelector('#brandingDialog').close();render();showSplash();return;}
     if(state.stage==='patient'&&action==='interrupt'){closeDrawer();openPasscode();return;}
     if(!practice())return;
     if(action==='edit-axis'){editAxis();return;}
@@ -1447,15 +1444,15 @@
   document.querySelector('#passcodeForm').addEventListener('submit',e=>{e.preventDefault();unlock();});
   passcodeDialog.addEventListener('close',()=>{if(!passcodeDialog.open)clearCodes();});
   window.addEventListener('storage',e=>{
+    if(licenseGate.locked)return;
     if(e.key!==STORAGE_KEY&&e.key!==CODE_KEY&&e.key!==null)return;
     tools.close();axisDialog.close();
     closeFile();caseMenu.close();drawer.close();passcodeDialog.close();
     load();render();
   });
   window.addEventListener('pageshow',event=>{
-    if(event.persisted){tools.close();axisDialog.close();closeFile();caseMenu.close();drawer.close();passcodeDialog.close();load();render();}
+    if(!licenseGate.locked&&event.persisted){tools.close();axisDialog.close();closeFile();caseMenu.close();drawer.close();passcodeDialog.close();load();render();}
   });
-  function showBranding(){if(branding?.logo)return;const preview=document.querySelector('#brandingPreview');preview.hidden=true;document.querySelector('#brandingError').textContent='';document.querySelector('#brandingDialog').showModal();}
   let splashTimer;
   function showSplash(){
     if(!branding?.logo)return;
@@ -1463,33 +1460,21 @@
     clearTimeout(splashTimer);splash.classList.remove('leaving');if(!splash.open)splash.showModal();
     splashTimer=setTimeout(()=>{splash.classList.add('leaving');splashTimer=setTimeout(()=>splash.close(),320);},850);
   }
-  document.querySelector('#brandingFile').addEventListener('change',async event=>{
-    if(branding?.logo){event.target.value='';return;}
-    const file=event.target.files?.[0];if(!file)return;
-    const error=document.querySelector('#brandingError');error.textContent='';
-    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){error.textContent='Bitte PNG, JPEG oder WebP mit höchstens 5 MB wählen.';event.target.value='';return;}
-    const url=URL.createObjectURL(file);
-    try{
-      const image=new Image();image.src=url;await image.decode();
-      const ratio=Math.min(1,1200/image.naturalWidth,600/image.naturalHeight);
-      const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-      const next={logo:canvas.toDataURL('image/png')};localStorage.setItem(BRAND_KEY,JSON.stringify(next));branding=next;
-      const preview=document.querySelector('#brandingPreview');preview.src=branding.logo;preview.hidden=false;
-    }catch{error.textContent='Diese Datei konnte nicht als Logo gespeichert werden. Bitte eine andere oder kleinere Bilddatei wählen.';}
-    finally{URL.revokeObjectURL(url);event.target.value='';}
-  });
-  function start(){
+  function start(logo){
+    branding=logo?{logo}:null;
     load();render();
     if(!['patient','returned'].includes(state.stage)){
       try{
         if(localStorage.getItem(CODE_KEY)===null)return openPasscode();
       }catch{toast('Lokaler Speicher ist nicht verfügbar.');return;}
-      if(!branding?.logo)return showBranding();
     }
     showSplash();
+    offerLaunchFile();
   }
   function suspend(){
     launchFiles.length=0;
+    branding=null;
+    document.querySelector('#splashLogo').removeAttribute('src');
     tools.close();
     unlocked=false;
     editingLanguages=false;
@@ -1503,5 +1488,5 @@
     app.replaceChildren();
     document.body.classList.remove('has-dossier','is-provider');
   }
-  versionCheck.start(start,suspend);
+  licenseGate.connect(start,suspend);
 })();
