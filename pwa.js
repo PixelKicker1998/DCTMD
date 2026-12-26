@@ -1,4 +1,12 @@
 (() => {
+  const root='https://pixelkicker1998.github.io/DCTMD/';
+  const page=location.origin+location.pathname;
+  if(window.top!==window||![root,root+'index.html'].includes(page)||
+     document.querySelector('link[rel="manifest"]')?.href!==root+'manifest.webmanifest'){
+    versionCheck.blockInstallation();
+    window.addEventListener('beforeinstallprompt',event=>event.preventDefault());
+    return;
+  }
   function status(text){window.DCTMDOfflineStatus=text;const label=document.querySelector('#offlineStatus');if(label)label.textContent=text;}
   function checkOffline(worker){
     if(!worker){status('Offline noch nicht einsatzbereit');return;}
@@ -9,9 +17,14 @@
   }
   status('Offline-Verfügbarkeit wird geprüft …');
   if('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register(new URL('./sw.js',document.baseURI),{scope:'./',updateViaCache:'none'}).then(async()=>{
+    navigator.serviceWorker.register(root+'sw.js',{scope:root,updateViaCache:'none'}).then(async()=>{
       const registration=await navigator.serviceWorker.ready;
-      checkOffline(navigator.serviceWorker.controller||registration.active);
+      const worker=registration.active;
+      if(registration.scope!==root||worker?.scriptURL!==root+'sw.js'){
+        versionCheck.blockInstallation();
+        return;
+      }
+      checkOffline(worker);
     }).catch(() => {
       status('Offline-Einrichtung fehlgeschlagen');
       const toast=document.querySelector('#toast');toast.textContent='Offline-Bereitstellung fehlgeschlagen. Bitte die App erneut öffnen.';toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),6000);

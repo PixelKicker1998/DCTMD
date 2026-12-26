@@ -5,7 +5,22 @@ const versionCheck=(()=>{
   const key='dctmd-version-contact-v1';
   const lifetime=30*24*60*60*1000;
   let record=null,timer,checking=false,locked=false,running=false;
-  let startApp,suspendApp;
+  let startApp,suspendApp,wrongSite=false;
+
+  // An answer from the original site does not authorize the site making the request.
+  function checkAddress(){
+    if(wrongSite)return false;
+    const here=window.location.origin+window.location.pathname;
+    if((here===source||here===source+'index.html')&&new URL('./',document.baseURI).href===source)return true;
+    blockInstallation();
+    return false;
+  }
+  function blockInstallation(){
+    wrongSite=locked=true;
+    clearTimeout(timer);
+    document.documentElement.setAttribute('data-installation-blocked','');
+    if(running){running=false;suspendApp();}
+  }
 
   function read(){
     try{
@@ -40,6 +55,7 @@ const versionCheck=(()=>{
     });
   }
   function reconcile(){
+    if(!checkAddress())return;
     clearTimeout(timer);
     const age=Date.now()-record.since;
     const expired=!record.since||age<0||age>=lifetime;
@@ -66,7 +82,7 @@ const versionCheck=(()=>{
   }
   async function check(){
     reconcile();
-    if(checking||document.hidden)return;
+    if(wrongSite||checking||document.hidden)return;
     checking=true;
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),8000);
@@ -76,7 +92,7 @@ const versionCheck=(()=>{
       if(response.status!==200||response.url!==source||response.redirected)return;
       const html=await response.text();
       if(!/<title>\s*DCTMD\s*<\/title>/i.test(html)||!html.includes('manifest.webmanifest'))return;
-      save(Date.now(),true);
+      if(checkAddress())save(Date.now(),true);
     }catch{
       // Offline, timeout or redirected request. Preserve the previous time.
     }finally{
@@ -86,13 +102,13 @@ const versionCheck=(()=>{
     }
   }
   function start(boot,suspend){
-    const installed=navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen), (display-mode: window-controls-overlay)').matches;
-    if(!installed&&new URL('./',document.baseURI).href!==source){boot();return;}
+    if(!checkAddress())return;
     startApp=boot;suspendApp=suspend;
     record=read();
     if(!record)save(Date.now(),false);
     window.addEventListener('online',check);
     window.addEventListener('focus',check);
+    window.addEventListener('popstate',checkAddress);
     window.addEventListener('pageshow',event=>{if(event.persisted)check();});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
     window.addEventListener('storage',event=>{
@@ -102,5 +118,5 @@ const versionCheck=(()=>{
     });
     check();
   }
-  return {start,updateFooter,get locked(){return locked;}};
+  return {start,updateFooter,blockInstallation,get locked(){return !checkAddress()||locked;}};
 })();

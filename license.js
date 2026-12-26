@@ -3,6 +3,7 @@ const licenseFormat=(()=>{
   const issuer='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEX2OTMbMXX1LF83wDqL6pHX16YdSwk/dMNYYm4UlLV+YX3/FMpiEYK9cKuQA98je3c1xLBypE7FrHmXiWaN7PPg==';
   const algorithm={name:'ECDSA',namedCurve:'P-256'};
   const signatureAlgorithm={name:'ECDSA',hash:'SHA-256'};
+  const installation='https://pixelkicker1998.github.io/DCTMD/';
   const prefix='data:image/png;base64,';
   const maxBytes=2*1024*1024;
   const encode=text=>new TextEncoder().encode(text);
@@ -29,13 +30,21 @@ const licenseFormat=(()=>{
     if(!encoded.startsWith('iVBORw0KGgo')||btoa(atob(encoded))!==encoded)throw Error('PNG');
     return {logoCode:await hash(png),periodCode:await hash(encode(validFrom+'/'+validUntil))};
   }
-  // The domain, format, ID, both checksums and the dates are bound by one signature.
-  const message=l=>encode(JSON.stringify(['DCTMD-License',l.version,l.id,l.logoCode,l.validFrom,l.validUntil,l.periodCode]));
+  // Keep the original signed bytes for existing v1 licenses. A v2 signature also binds the site.
+  function message(l){
+    const data=['DCTMD-License',l.version,l.id,l.logoCode,l.validFrom,l.validUntil,l.periodCode];
+    if(l.version===2)data.push(l.installation);
+    return encode(JSON.stringify(data));
+  }
   async function verify(raw){
     if(typeof raw!=='string'||raw.length>maxBytes)throw Error('Dateigröße');
     const l=JSON.parse(raw);
     const fields=['version','id','logo','logoCode','validFrom','validUntil','periodCode','signature'];
-    if(l?.version!==1||Object.keys(l).length!==fields.length||
+    if(l?.version===2){
+      fields.push('installation');
+      if(l.installation!==installation)throw Error('Installationsadresse');
+    }
+    if(![1,2].includes(l?.version)||Object.keys(l).length!==fields.length||
        fields.slice(1).some(f=>typeof l[f]!=='string')||!/^[a-f0-9]{32}$/.test(l.id)||
        l.signature.length!==88||btoa(atob(l.signature))!==l.signature)throw Error('Format');
     const range=bounds(l);
@@ -43,9 +52,9 @@ const licenseFormat=(()=>{
     if(l.logoCode!==logoCode||l.periodCode!==periodCode)throw Error('Prüfcodes');
     const key=await crypto.subtle.importKey('spki',bytes(issuer),algorithm,false,['verify']);
     if(!await crypto.subtle.verify(signatureAlgorithm,key,bytes(l.signature),message(l)))throw Error('Signatur');
-    return {...range,logo:l.logo,validFrom:l.validFrom,validUntil:l.validUntil,id:l.id};
+    return {...range,logo:l.logo,validFrom:l.validFrom,validUntil:l.validUntil,id:l.id,installation:l.version===2?l.installation:installation};
   }
-  return {verify,algorithm,signatureAlgorithm,bounds,hex,codes,message,maxBytes};
+  return {verify,algorithm,signatureAlgorithm,bounds,hex,codes,message,maxBytes,installation};
 })();
 
 // The independent 30-day contact check owns the outer gate. Only a verified
@@ -55,7 +64,12 @@ const licenseGate=(()=>{
   const display=iso=>iso.split('-').reverse().join('.');
   let enabled=false,running=false,license=null,stored,revision=0,timer,boot,suspend;
   const $=selector=>document.querySelector(selector);
-  const authorized=()=>enabled&&!versionCheck.locked&&license&&Date.now()>=license.from&&Date.now()<license.until;
+  function matchesSite(site){
+    const page=new URL(window.location.href);
+    page.search='';page.hash='';
+    return page.href===site||page.href===site+'index.html';
+  }
+  const authorized=()=>enabled&&!versionCheck.locked&&license&&matchesSite(license.installation)&&Date.now()>=license.from&&Date.now()<license.until;
   function block(){
     document.documentElement.setAttribute('data-license-required','');
     if(running){running=false;suspend();}
@@ -96,6 +110,7 @@ const licenseGate=(()=>{
   }
   async function validate(raw){
     const checked=await licenseFormat.verify(raw);
+    if(!matchesSite(checked.installation))throw Error('Installationsadresse');
     const image=new Image();
     image.src=checked.logo;
     await image.decode();
@@ -159,6 +174,10 @@ const licenseGate=(()=>{
     license=null;stored=undefined;block();
   }
   function connect(start,stop){
+    if(!matchesSite(licenseFormat.installation)){
+      document.documentElement.setAttribute('data-installation-blocked','');
+      return;
+    }
     boot=start;suspend=stop;
     for(const id of ['#licenseFile','#renewLicense'])$(id).addEventListener('change',importFile);
     window.addEventListener('storage',e=>{if(e.key===key||e.key===null)refresh();});

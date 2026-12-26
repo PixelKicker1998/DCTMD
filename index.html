@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" data-license-required data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+<html lang="de" data-installation-blocked data-license-required data-type="software" data-radius="soft" data-buttons="solid" data-motion>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,7 +10,24 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="DCTMD">
-  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    #installationNotice{display:none}
+    html[data-installation-blocked] body>:not(#installationNotice){display:none!important}
+    html[data-installation-blocked] body #installationNotice{display:grid!important;min-height:100vh;min-height:100dvh;place-content:center;text-align:center;padding:24px;box-sizing:border-box;font:16px/1.5 system-ui;color:#203553;background:#f3f6fb}
+    #installationNotice strong{font-size:23px}
+    #installationNotice a{color:#1943b6;padding:12px}
+  </style>
+  <script>
+    // Expose the install manifest only on the two entry URLs of the published site.
+    if(window.top===window && location.origin==='https://pixelkicker1998.github.io' &&
+       ['/DCTMD/','/DCTMD/index.html'].includes(location.pathname)){
+      const manifest=document.createElement('link');
+      manifest.rel='manifest';
+      manifest.href='manifest.webmanifest';
+      document.head.append(manifest);
+      document.documentElement.removeAttribute('data-installation-blocked');
+    }
+  </script>
   <link rel="icon" href="assets/icon-192.png?v=15">
   <link rel="apple-touch-icon" href="assets/icon-192.png?v=15">
   <title>DCTMD</title>
@@ -23,6 +40,11 @@
   <link rel="stylesheet" href="print.css" media="print">
 </head>
 <body>
+  <div id="installationNotice" role="alert" translate="no">
+    <strong>Diese Installation ist nicht freigegeben.</strong>
+    <p>DCTMD kann nur über die Originaladresse verwendet werden.</p>
+    <a href="https://pixelkicker1998.github.io/DCTMD/" target="_top" rel="noreferrer">Originalseite öffnen</a>
+  </div>
   <div id="updateNotice" role="alert" tabindex="-1" translate="no"></div>
   <section id="licenseScreen" aria-labelledby="licenseTitle" lang="de" dir="ltr" translate="no">
     <div class="license-card">

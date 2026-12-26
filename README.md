@@ -4,7 +4,7 @@
 
 Die statische App wird über GitHub Pages per HTTPS bereitgestellt und von dieser Adresse als PWA installiert. Ein lokaler Server ist nicht erforderlich.
 
-1. Den App-Ordner und den Pages-Workflow ohne private Schlüssel, Lizenzen oder Falldaten in ein GitHub-Repository übertragen. Die Struktur beibehalten: .github/workflows/pages.yml liegt im Repository-Hauptverzeichnis, die App-Dateien liegen in dctmd-fragebogen/.
+1. Den App-Ordner und den Pages-Workflow ohne private Schlüssel, Lizenzen oder Falldaten in das GitHub-Repository `pixelkicker1998/DCTMD` übertragen. Die Struktur beibehalten: .github/workflows/pages.yml liegt im Repository-Hauptverzeichnis, die App-Dateien liegen in dctmd-fragebogen/.
 2. Unter Settings → Pages → Build and deployment → Source die Option GitHub Actions wählen.
 3. Auf den Branch main pushen oder den Workflow „Publish questionnaire to GitHub Pages“ unter Actions manuell starten. Bei anderem Hauptbranch dessen Namen im Workflow anpassen.
 4. Nach erfolgreichem Deployment die unter Settings → Pages angezeigte HTTPS-Adresse öffnen.
@@ -13,7 +13,11 @@ Der Workflow veröffentlicht nur die benötigten HTML-, CSS-, JavaScript-, Manif
 
 Der Workflow folgt der [GitHub-Dokumentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
-Manifest, Assets und Service Worker verwenden relative Pfade. Die App funktioniert damit unter Projektadressen wie https://ACCOUNT.github.io/REPOSITORY/, Benutzerseiten und eigenen Domains. Der Offline-Cache ist auf den jeweiligen App-Pfad begrenzt.
+### Bindung an die Originaladresse
+
+Der Pages-Workflow veröffentlicht ausschließlich aus `pixelkicker1998/DCTMD`. Die PWA ist unter [der Originaladresse](https://pixelkicker1998.github.io/DCTMD/) und deren `index.html` freigegeben. Parameter und Sprungmarken sind zulässig. Andere Hosts, abweichende Pfade, lokale Kopien und Einbettungen in fremde Seiten bleiben gesperrt. Die Sperrseite enthält einen Link zur Originaladresse.
+
+Geprüft werden der tatsächliche Aufruf im Browser, die Herkunft des App-Skripts, die Lizenzfreigabe, der Versionsabgleich sowie Skriptadresse und Geltungsbereich des Service Workers. Die Adressprüfung benötigt keine Verbindung. Sie erkennt unveränderte Kopien an einer anderen Adresse. Sie kann weder das historische Quellrepository einer Datei beweisen noch eine gezielt veränderte Kopie zuverlässig verhindern.
 
 ## Installation und Offline-Nutzung
 
@@ -25,11 +29,11 @@ Im Seitenmenü bestätigt „Offline einsatzbereit“, dass alle benötigten Dat
 
 Die App startet direkt aus dem Cache, auch wenn eine Verbindung nur hängt. Neue Versionen werden vollständig im Hintergrund zwischengespeichert und beim nächsten Aktivieren übernommen. Bei jeder Veröffentlichung geänderter App-Dateien muss die Versionsnummer in sw.js erhöht werden. Cache und lokale Angaben dürfen nicht in den Website-Einstellungen gelöscht werden, wenn sie offline erhalten bleiben sollen.
 
-Ein direktes Öffnen der HTML-Datei über file:// ist zur Ansicht möglich, unterstützt aber keine PWA-Installation. Die App registriert den Service Worker ausschließlich über HTTPS.
+Die installierte Original-PWA kann aus ihrem Cache starten. Direkt über `file://` oder einen lokalen Entwicklungsserver geöffnete App-Kopien sind gesperrt. Der separate Lizenzgenerator bleibt lokal verwendbar.
 
 ### Versionsabgleich und Offline-Frist
 
-Die installierte App und die [Originalseite](https://pixelkicker1998.github.io/DCTMD/) prüfen bei jedem Start, bei der Rückkehr in den Vordergrund und nach Wiederherstellung der Verbindung die Erreichbarkeit der Originalseite. Bei dauerhaft geöffneter App wird spätestens alle zwölf Stunden geprüft. Die lokale Dateivorschau führt diesen Abgleich nicht aus.
+Die installierte App und die [Originalseite](https://pixelkicker1998.github.io/DCTMD/) prüfen bei jedem Start, bei der Rückkehr in den Vordergrund und nach Wiederherstellung der Verbindung die Erreichbarkeit der Originalseite. Bei dauerhaft geöffneter App wird spätestens alle zwölf Stunden geprüft.
 
 Nur eine erfolgreiche Antwort der Originalseite mit DCTMD-Titel und Manifest-Verweis zählt. Der Abruf umgeht den Offline-Cache und sendet weder Fallinhalte noch Praxiscode mit. Der kleine graue Eintrag am Ende des Seitenmenüs zeigt den letzten erfolgreichen Kontakt in Ortszeit einschließlich Sekunden. Ein Strich bedeutet, dass es bisher keine Bestätigung gab.
 
@@ -39,12 +43,12 @@ Die gespeicherten Falldaten bleiben erhalten. Bei geöffneter Sperransicht wird 
 
 ## Praxislizenz
 
-Die App verlangt auch bei bisherigen Installationen einmalig eine gültige Datei mit der Endung `.dctmdlicense`. Ein vorhandenes einzelnes Logo genügt nicht mehr. Stellen Sie vor dem Ausrollen der neuen Version für jede Praxis eine Lizenz aus und sichern Sie offene Fälle.
+Die App verlangt eine gültige Datei mit der Endung `.dctmdlicense`. Neue Lizenzen (Format 2) enthalten die freigegebene Adresse als zusätzlich signiertes Feld `installation`. Bereits ausgestellte Lizenzen im Format 1 bleiben am Originalpfad gültig. Für diese Dateien erzwingt die Anwendung die Adresse lokal. Der Aktualisierungsvorgang behält hinterlegte Lizenzen und Fälle bei. Aktualisieren Sie die App vor der Ausgabe neuer Lizenzen, da ältere App-Versionen Format 2 noch nicht lesen können.
 
 ### Lizenz ausstellen
 
-1. Öffnen Sie `Lizenzgenerator.html` aus dem Projektstamm direkt als lokale Datei in einem aktuellen Browser. Das Werkzeug arbeitet offline und benötigt keinen Server.
-2. Wählen Sie `Aussteller.dctmdkey` aus dem separaten Ordner `DCTMD-Lizenzverwaltung` in Ihrem Benutzerverzeichnis. Dieser private Schlüssel ist für die gesamte laufende Sitzung verfügbar. Schließen Sie die Seite nach Gebrauch. Bewahren Sie den Schlüssel getrennt vom Projekt auf und legen Sie eine verschlüsselte Sicherung an.
+1. Öffnen Sie `DCTMD-Lizenzverwaltung/Lizenzgenerator.html` direkt als lokale Datei in einem aktuellen Browser. Das Werkzeug arbeitet offline und benötigt keinen Server.
+2. Wählen Sie `Aussteller.dctmdkey` aus Ihrer privaten Lizenzverwaltung. Laden Sie den Ordner niemals auf GitHub hoch. Dieser private Schlüssel ist für die gesamte laufende Sitzung verfügbar. Schließen Sie die Seite nach Gebrauch. Bewahren Sie den Schlüssel getrennt vom Projekt auf und legen Sie eine verschlüsselte Sicherung an.
 3. Wählen Sie das Praxislogo als PNG, JPEG oder WebP bis 5 MB. Der Generator speichert das Bild als PNG mit maximal 800 × 400 Pixeln unter Beibehaltung der Proportionen. Wählen Sie einen ersten und letzten gültigen Kalendertag. Voreingestellt ist ein Jahr ab heute.
 4. Über „Lizenzdatei exportieren“ wird die signierte und gegengeprüfte Datei heruntergeladen. Geben Sie ausschließlich die `.dctmdlicense` an die Praxis. Der private Schlüssel darf niemals in ein öffentliches Repository, in die PWA oder auf ein Praxisgerät gelangen. Der Generator benötigt ihn nur zum Ausstellen.
 
@@ -58,7 +62,7 @@ Die App verlangt auch bei bisherigen Installationen einmalig eine gültige Datei
 
 ### Format und Grenzen
 
-Die UTF-8-JSON-Datei enthält die Formatversion `version`, eine zufällige Lizenzkennung `id`, das Bild `logo` als PNG-Daten-URL, `logoCode` als SHA-256 der PNG-Bytes, die Datumsfelder `validFrom` und `validUntil` im Format JJJJ-MM-TT sowie `periodCode` als SHA-256 über die UTF-8-Zeichenfolge `validFrom/validUntil` mit eingesetzten Datumswerten. Die Signatur `signature` verwendet ECDSA mit P-256 und SHA-256. Die Anwendung enthält nur den öffentlichen Prüfschlüssel. Die Lizenz ist signiert und lesbar. Sie enthält keine Patientenangaben.
+Die UTF-8-JSON-Datei enthält die Formatversion `version`, eine zufällige Lizenzkennung `id`, das Bild `logo` als PNG-Daten-URL, `logoCode` als SHA-256 der PNG-Bytes, die Datumsfelder `validFrom` und `validUntil` im Format JJJJ-MM-TT sowie `periodCode` als SHA-256 über die UTF-8-Zeichenfolge `validFrom/validUntil` mit eingesetzten Datumswerten. Bei Format 2 gehört auch die vollständige HTTPS-Adresse `installation` zur signierten Nachricht. Die Signatur `signature` verwendet ECDSA mit P-256 und SHA-256. Die Anwendung enthält nur den öffentlichen Prüfschlüssel. Die Lizenz ist signiert und lesbar. Sie enthält keine Patientenangaben.
 
 Eine Lizenz kann auf mehreren Geräten verwendet werden. Es gibt keine Gerätebindung oder Online-Sperrliste. Die Prüfung in einer rein lokalen Webanwendung kann Änderungen an der Geräteuhr oder am Programm selbst nicht zuverlässig verhindern. Bei Schlüsselverlust muss für neue Lizenzen ein neues Schlüsselpaar eingerichtet und der öffentliche Schlüssel sowohl im Generator als auch in der App aktualisiert werden. Ein Austausch des Prüfschlüssels macht bisherige Lizenzen ungültig. Nach jeder Änderung am eingebetteten Generatorskript muss auch sein CSP-Prüfwert aktualisiert werden.
 

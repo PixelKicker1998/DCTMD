@@ -1,6 +1,15 @@
 (() => {
   'use strict';
 
+  // Do not initialize case storage, file handlers or staff controls on a mirror.
+  const pageAddress=window.location;
+  if(window.top!==window||pageAddress.protocol!=='https:'||pageAddress.host!=='pixelkicker1998.github.io'||
+     !/^\/DCTMD\/(?:index\.html)?$/.test(pageAddress.pathname)||
+     document.currentScript?.src!=='https://pixelkicker1998.github.io/DCTMD/app.js'){
+    document.documentElement.setAttribute('data-installation-blocked','');
+    return;
+  }
+
   const STORAGE_KEY = 'dctmd-digital-v1';
   const app = document.querySelector('#app');
   const backBtn = document.querySelector('#backBtn');

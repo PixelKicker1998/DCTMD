@@ -81,7 +81,7 @@ html[data-update-required] #updateNotice{display:grid;place-items:center;min-hei
 
 /* Default to the license screen before the first script runs. The update lock takes priority. */
 #licenseScreen{display:none}
-html[data-license-required] body>:not(#licenseScreen):not(#updateNotice){display:none!important}
+html[data-license-required] body>:not(#licenseScreen):not(#updateNotice):not(#installationNotice){display:none!important}
 html[data-license-required]:not([data-update-required]) #licenseScreen{
  display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:#f2f6fc;padding:22px;box-sizing:border-box
 }
